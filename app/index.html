@@ -327,6 +327,30 @@ main{padding-top:14px}
 .delsku.off{color:var(--muted);opacity:.45}
 /* кошик — унизу правої колонки картки, подалі від фото */
 .sku .scol{align-self:stretch}
+/* галочка вибору SKU — зліва в картці */
+.spick{width:24px;height:24px;border-radius:7px;border:2px solid #B9A58D;background:var(--surface);display:grid;place-items:center;color:transparent;align-self:center;cursor:pointer;flex:none;transition:background .12s,border-color .12s}
+.spick svg{width:15px;height:15px}
+.spick:hover{border-color:var(--primary)}
+.spick.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.sku:has(.spick.on){border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.sku:has(.slevels):has(.spick){grid-template-columns:auto minmax(0,1fr) auto}
+.sku:has(.slevels) > .spick{grid-column:1;grid-row:1 / span 2}
+.sku:has(.slevels):has(.spick) > .body,.sku:has(.slevels):has(.spick) > .slevels{grid-column:2}
+.sku:has(.slevels):has(.spick) > .scol{grid-column:3}
+/* кнопка «Вибрані N» у барі: з'являється, щойно є позначки */
+.pickf{display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;flex:none;height:30px;min-height:30px;border-radius:8px;border-color:var(--primary) !important;font-size:12.5px;font-weight:600;padding:0 6px 0 8px !important;align-self:flex-start}
+.pickf:disabled{opacity:.5;border-color:var(--line) !important}
+.pickf:disabled .pkx{display:none}
+.pickf[hidden]{display:none !important}
+.pickf > svg{width:14px;height:14px;flex:none}
+.pickf b{background:var(--primary);color:var(--on-primary);border-radius:999px;padding:0 6px;font-size:11.5px;line-height:17px;min-width:17px;text-align:center}
+.pickf:disabled b{background:var(--muted)}
+.btn.pickf:not(.on):not(:disabled):hover{background:var(--indigo-soft);color:var(--ink)}
+.btn.pickf.on,.btn.pickf.on:not(:disabled):hover{background:var(--primary);color:var(--on-primary)}
+.pickf.on b{background:var(--on-primary);color:var(--primary)}
+.pkx{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:17px;line-height:1;opacity:.7;margin-right:-2px}
+.pkx:hover{opacity:1;background:rgba(0,0,0,.1)}
+.pickf.on .pkx:hover{background:rgba(255,255,255,.2)}
 .sku .scol .delsku{margin-top:auto}
 .chip.sale{background:var(--indigo-soft);color:var(--indigo);font-weight:700}
 .sku .art{font-weight:700;font-size:17px}
@@ -955,7 +979,7 @@ body.locked > header, body.locked > main, body.locked > nav{filter:blur(3px);poi
       </div>
       <button class="btn" id="addBtn" data-i18n="cat.add">Нове SKU</button>
     </div>
-    <div class="catf" id="catFilters"><span id="cfSel"></span><input id="cfBc" type="search" inputmode="text" autocomplete="off" spellcheck="false" placeholder="Штрихкод" aria-label="Штрихкод"><button type="button" class="cfx cfdl" id="cfExport" title="Вивантажити список" aria-label="Вивантажити список"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></button></div>
+    <div class="catf" id="catFilters"><button type="button" class="btn ghost pickf" id="fPick" disabled aria-pressed="false" title="Показати лише вибрані"></button><span id="cfSel"></span><input id="cfBc" type="search" inputmode="text" autocomplete="off" spellcheck="false" placeholder="Штрихкод" aria-label="Штрихкод"><button type="button" class="cfx cfdl" id="cfExport" title="Вивантажити список" aria-label="Вивантажити список"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></button></div>
     <div class="search" id="orderBar" style="display:none">
       <button class="btn" data-onew id="newOrderBtn" style="flex:1" data-i18n="cat.neworder">Нова заявка</button>
       <button class="btn ghost arcbtn" data-oarch id="archBtn" style="flex:1">Архів</button>
@@ -1359,6 +1383,11 @@ const PHRASES = {
     'Каталог':'Catalogo',
     'Кашемір':'Cashmere',
     'Клієнт':'Cliente',
+    'Вибрані':'Selezionati',
+    'Позначити':'Seleziona',
+    'Зняти всі позначки':'Togli tutte le selezioni',
+    'Лише вибрані SKU':'Solo SKU selezionati',
+    'Показати лише вибрані':'Mostra solo i selezionati',
     'Джерело ціни продажу':'Fonte del prezzo di vendita',
     'Вартість залишку, €':'Valore della giacenza, €',
     'Переміщення (зі складу)':'Trasferimento (in uscita)',
@@ -2384,6 +2413,11 @@ const PHRASES = {
     'Каталог':'Catalogue',
     'Кашемір':'Cashmere',
     'Клієнт':'Customer',
+    'Вибрані':'Selected',
+    'Позначити':'Select',
+    'Зняти всі позначки':'Clear all selections',
+    'Лише вибрані SKU':'Selected SKUs only',
+    'Показати лише вибрані':'Show selected only',
     'Джерело ціни продажу':'Sale price source',
     'Вартість залишку, €':'Stock value, €',
     'Переміщення (зі складу)':'Transfer (out)',
@@ -4879,6 +4913,7 @@ function render(){
   $('#orderBar').style.display = tab==='reserves' ? 'flex' : 'none';
   $('#newOrderBtn').disabled = !(can('order')||can('smp'));
   $('#addBtn').disabled = !can('sku');
+  drawPickBtn();
   // це інструмент для того, хто ціни й проставляє: адмін і бухгалтер
   const fc = $('#fNoCost'), fs = $('#fNoSale');
   if(fc) fc.style.display = can('fin') ? '' : 'none';
@@ -4902,7 +4937,34 @@ function thumbHtml(s, cls='thumb'){
 
 /* Перемикачі «без ціни»: натиснута кнопка лишає в каталозі лише такі картки,
    дві натиснуті — картки з обох списків (без закупівельної АБО без продажної). */
-const catF = {nocost:false, nosale:false, brand:[], art:[], color:[], cost:[], sale:[], mk:[], comp:[], nm:[], bc:''};
+/* Вибір SKU галочками прямо в списку. Кнопка «Вибрані N» лишає в каталозі
+   тільки позначені, повторне натискання знімає фільтр; × — знімає всі позначки.
+   Позначки пам'ятає цей браузер (переживають оновлення сторінки). */
+let PICK = new Set();
+try{ PICK = new Set(JSON.parse(localStorage.getItem('sklad-pick') || '[]')); }catch(e){ PICK = new Set(); }
+const pickSave = () => { try{ localStorage.setItem('sklad-pick', JSON.stringify([...PICK])); }catch(e){} };
+const PICK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const pickHtml = s => `<span class="spick${PICK.has(s.id) ? ' on' : ''}" role="checkbox" tabindex="0" aria-checked="${PICK.has(s.id)}" data-pick="${s.id}" title="Позначити" aria-label="Позначити">${PICK_SVG}</span>`;
+function drawPickBtn(){
+  const b = $('#fPick'); if(!b) return;
+  const live = new Set(liveSkus().map(x => x.id));
+  const n = [...PICK].filter(id => live.has(id)).length;
+  if(!n) catF.pick = false;
+  b.disabled = !n;
+  b.classList.toggle('on', !!catF.pick);
+  b.setAttribute('aria-pressed', catF.pick ? 'true' : 'false');
+  const html = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></svg><span class="pk1">Вибрані</span><b>${n}</b><span class="pkx" data-pickclr role="button" tabindex="0" title="Зняти всі позначки" aria-label="Зняти всі позначки">×</span>`;
+  if(b.dataset.sig !== html){ b.dataset.sig = html; b.innerHTML = html; }
+}
+function togglePick(id, el){
+  if(PICK.has(id)) PICK.delete(id); else PICK.add(id);
+  pickSave();
+  if(catF.pick){ viewCatalog(); return; }      // у відфільтрованому списку знята галочка ховає картку
+  const on = PICK.has(id);
+  if(el){ el.classList.toggle('on', on); el.setAttribute('aria-checked', on); }
+  drawPickBtn();
+}
+const catF = {pick:false, nocost:false, nosale:false, brand:[], art:[], color:[], cost:[], sale:[], mk:[], comp:[], nm:[], bc:''};
 function toggleCatF(k){
   catF[k] = !catF[k];
   const el = $(k === 'nocost' ? '#fNoCost' : '#fNoSale');
@@ -5097,6 +5159,7 @@ function viewCatalog(){
   const bcEl = $('#cfBc'); if(bcEl) bcEl.classList.toggle('miss', bcRaw.length >= 3 && !bcJump);
   const jump = barcodeJump(qRaw) || bcJump;
   drawCatFilters();
+  drawPickBtn();
   const cq = jump ? null : compQuery(q);
   let list = liveSkus().filter(s=>jump || !q || (cq ? compMatch(s, cq) : [s.art,s.maker,s.color,s.code,compText(s.comp),compTypes(s.comp).map(t=>t+' '+(TYPE_UA[t]||'')).join(' ')].some(v=>String(v).toLowerCase().includes(q))))
     // порядок каталогу — за номером штрихкода від меншого до більшого:
@@ -5107,6 +5170,7 @@ function viewCatalog(){
   /* фільтри під баром; при переході за штрихкодом не діють — показуємо всіх сусідів */
   CF_BASE = jump ? liveSkus() : list.slice();
   if(!jump){
+    if(catF.pick) list = list.filter(s => PICK.has(s.id));
     CF_KEYS.forEach(k => {
       if(!catF[k].length || !cfAllowed(k)) return;
       const set = new Set(catF[k]);
@@ -5118,7 +5182,7 @@ function viewCatalog(){
   const LIDX = levelIndex();
   /* є пошук чи фільтр — підсумок рахуємо по відфільтрованих позиціях: «39 / 300 SKU» */
   const allN = liveSkus().length;
-  const filtered = !jump && (!!q || noCost || noSale || CF_KEYS.some(k => catF[k].length));
+  const filtered = !jump && (!!q || noCost || noSale || catF.pick || CF_KEYS.some(k => catF[k].length));
   (filtered ? list : liveSkus()).forEach(s=>{const l=levels(s.id, LIDX); totKg+=l.kg; totFree+=l.fk;});
   const nTxt = filtered ? `${list.length} / ${allN}` : String(allN);
   /* підсумок закріплений у шапці під пошуком — видно, хоч куди прокрутив каталог.
@@ -5139,6 +5203,7 @@ function viewCatalog(){
       const l=levels(s.id, LIDX);
       const pr=plView(pricing(s,l));
       return `<button class="sku" data-open="${s.id}">
+        ${pickHtml(s)}
         <div class="body">
           <div class="sinfo">
             <div>${s.maker?`Brand: ${esc(s.maker)}`:''}</div>
@@ -5157,7 +5222,7 @@ function viewCatalog(){
             ${l.rk>0&&!isClient()?`<span class="chip resv">${t('cat.resv')} ${fmtKg(l.rk)} ${t('unit.kg')}</span>`:''}
           </div>
       </button>`;
-    }).join('') : `<div class="empty">${q||noCost||noSale?t('cat.none'):t('cat.empty')}</div>`}
+    }).join('') : `<div class="empty">${q||noCost||noSale||catF.pick?t('cat.none'):t('cat.empty')}</div>`}
   `;
   /* прокручуємо лише раз на новий запит: фонове оновлення кожні 45 с не має
      смикати сторінку, поки штрихкод лишається в полі пошуку */
@@ -7516,6 +7581,7 @@ function catFilterText(){
   const parts = CF_KEYS.filter(k => catF[k].length).map(k => tr(CF_LABEL[k]) + ': ' + catF[k].map(v => cfShow(k, v)).join(', '));
   const q = ($('#q') && $('#q').value.trim()) || '';
   if(q) parts.unshift(tr('Пошук') + ': ' + q);
+  if(catF.pick) parts.push(tr('Лише вибрані SKU'));
   if(catF.nocost) parts.push(tr('Без ціни закупівлі'));
   if(catF.nosale) parts.push(tr('Без ціни продажу'));
   return parts.join(' · ');
@@ -8673,7 +8739,7 @@ function toast(m,ms,warn){ const t=$('#toast'); t.textContent=m; t.className='to
 
 /* events */
 document.addEventListener('click', e=>{
-  const t = e.target.closest('[data-delsku],button,a,[data-open],[data-oview]'); if(!t) return;
+  const t = e.target.closest('[data-pick],[data-pickclr],[data-delsku],button,a,[data-open],[data-oview]'); if(!t) return;
   const d = t.dataset;
   if(d.tab){ if($('#sheet').classList.contains('open')) closeSheet(); tab=d.tab; render(); window.scrollTo(0,0); return; }
   if(d.jf){ jFilter=d.jf; viewJournal(); return; }
@@ -8695,6 +8761,8 @@ document.addEventListener('click', e=>{
   if(d.cback!==undefined){ const x=draftComp[+d.cback]; x.manual=false; if(!fiberList().some(f=>f[0]===x.f)) x.f=''; drawComp(); return; }
   if(d.crm!==undefined){ draftComp.splice(+d.crm,1); drawComp(); return; }
   if(d.delyes){ doDeleteSku(d.delyes); return; }
+  if(d.pick){ e.preventDefault(); e.stopPropagation(); togglePick(d.pick, t); return; }
+  if('pickclr' in d){ e.preventDefault(); e.stopPropagation(); PICK.clear(); pickSave(); catF.pick = false; viewCatalog(); return; }
   if(d.delsku){ e.preventDefault(); e.stopPropagation(); deleteSku(t); return; }
   if(d.open){ e.preventDefault(); openSku(d.open); return; }
   if('close' in d){ const back=$('[data-costadd],[data-savesale]'); const sid=back&&(back.dataset.costadd||back.dataset.savesale); closeSheet(); if(sid) openSku(sid); return; }
@@ -8810,6 +8878,7 @@ document.addEventListener('click', e=>{
     case 'camRetry': lastMiss=''; stopScan(); startCamera(); break;
     case 'siteBtn': toggleSiteMenu(); break;
     case 'toBottom': goBottom(); break;
+    case 'fPick': catF.pick = !catF.pick; viewCatalog(); window.scrollTo(0, 0); break;
     case 'fNoCost': toggleCatF('nocost'); break;
     case 'fNoSale': toggleCatF('nosale'); break;
     case 'backupBtn': makeBackup(); break;
