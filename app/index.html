@@ -5168,9 +5168,9 @@ function viewCatalog(){
   const noCost = catF.nocost && can('fin'), noSale = catF.nosale && can('fin');
   if(noCost || noSale) list = list.filter(s => (noCost && !costInfo(s).price) || (noSale && !(+s.sale)));
   /* фільтри під баром; при переході за штрихкодом не діють — показуємо всіх сусідів */
+  if(!jump && catF.pick) list = list.filter(s => PICK.has(s.id));
   CF_BASE = jump ? liveSkus() : list.slice();
   if(!jump){
-    if(catF.pick) list = list.filter(s => PICK.has(s.id));
     CF_KEYS.forEach(k => {
       if(!catF[k].length || !cfAllowed(k)) return;
       const set = new Set(catF[k]);
