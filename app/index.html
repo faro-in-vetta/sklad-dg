@@ -80,6 +80,7 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--indigo);outline-offset:2px}
 .num{font-variant-numeric:tabular-nums}
 .wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.osno{color:#1E8C4E;font-weight:800}
 /* ---------- чат з клієнтами інтернет-магазину ---------- */
 body.onchat #view{max-width:1100px}
 .nbadge{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:#C0392B;color:#fff;font:700 10.5px/17px Inter,system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--surface)}
@@ -1453,6 +1454,9 @@ const PHRASES = {
     'Каталог':'Catalogo',
     'Кашемір':'Cashmere',
     'Клієнт':'Cliente',
+    'Головний бухгалтер CRM+store':'Capo contabile CRM+store',
+    'Заявка з інтернет-магазину':'Ordine dal negozio online',
+    'Спершу виконайте в Supabase SQL 35':'Prima esegui in Supabase lo SQL 35',
     'Чат':'Chat',
     'Пошук клієнта':'Cerca cliente',
     'Розмов поки немає. Чат підключиться після запуску нового проєкту інтернет-магазину.':'Ancora nessuna conversazione. La chat si collegherà dopo il lancio del nuovo negozio online.',
@@ -2495,6 +2499,9 @@ const PHRASES = {
     'Каталог':'Catalogue',
     'Кашемір':'Cashmere',
     'Клієнт':'Customer',
+    'Головний бухгалтер CRM+store':'Chief accountant CRM+store',
+    'Заявка з інтернет-магазину':'Online shop order',
+    'Спершу виконайте в Supabase SQL 35':'Run SQL 35 in Supabase first',
     'Чат':'Chat',
     'Пошук клієнта':'Search customer',
     'Розмов поки немає. Чат підключиться після запуску нового проєкту інтернет-магазину.':'No conversations yet. The chat will connect once the new online shop is launched.',
@@ -3684,10 +3691,11 @@ const USERS = [
   {id:'u4', name:'Світлана', role:'accountant', email:'svitlana@example.com'}
 ];
 USERS[0].email='alessandro@example.com'; USERS[1].email='marina@example.com'; USERS[2].email='oleg@example.com';
-const ROLE = {admin:'Адмін', accountant:'Головний бухгалтер', storekeeper:'Комірник', manager:'Менеджер', client:'Клієнт'};
+const ROLE = {admin:'Адмін', accountant:'Головний бухгалтер', accountant_store:'Головний бухгалтер CRM+store', storekeeper:'Комірник', manager:'Менеджер', client:'Клієнт'};
 const ROLE_DESC = {
   admin:'усі права без винятку, плюс доступ до людей, режиму налагодження та видалення назавжди',
-  accountant:'усі робочі права: ціни й собівартість, дозвіл на відвантаження, відмітка оплат, повернення, анулювання, дебіторка, аналітика, експорт. Людей і доступи не створює й не вимикає',
+  accountant:'усі робочі права: ціни й собівартість, дозвіл на відвантаження, відмітка оплат, повернення, анулювання, дебіторка, аналітика, експорт. Людей і доступи не створює й не вимикає. Заявок і чату з інтернет-магазину не бачить',
+  accountant_store:'усе, що Головний бухгалтер, плюс заявки з інтернет-магазину (№ OS…) і чат з клієнтами магазину',
   storekeeper:'прихід товару, нові SKU й фото, коригування залишків, збірка та відвантаження заявок, пробники. Цін продажу, дебіторки та історії не бачить',
   manager:'каталог із цінами продажу, створення та редагування власних заявок, пробники, дебіторка. Собівартості не бачить, залишків не змінює',
   client:'ті самі права, що в менеджера, але бачить лише свої заявки й власну дебіторку. Чужих замовлень і сум не бачить'
@@ -3796,6 +3804,12 @@ const db = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession
 let ME = null;              // профіль поточного користувача
 let REC = new Map();         // штрихкод → {rec, ua, post}: ціна з каналу України × 1,25 (SQL 32, пише агент каталогу)
 let TG = new Map();          // штрихкод → коли викладено на @yarn_stock_dg (SQL 31, пише агент каталогу)
+let STORE_COL = false;       // чи є в базі стовпець profiles.store (SQL 35)
+/* «Головний бухгалтер CRM+store» — у базі це role='accountant' з позначкою store.
+   Усі перевірки головбуха працюють як раніше; позначка лише відкриває магазин. */
+const roleKey = u => (u && u.role === 'accountant' && u.store) ? 'accountant_store' : (u ? u.role : '');
+const seesShop = () => { const u = me() || {}; return u.role !== 'accountant' || !!u.store; };
+const seesChat = () => { const u = me() || {}; return u.role === 'admin' || (u.role === 'accountant' && !!u.store); };
 let SHELF_COL = false;       // чи є в базі стовпець skus.shelf (SQL 30)
 let ARCH_COL = false;        // чи є в базі стовпці orders.archived_at / archived_by (SQL 29)
 let BOX_COL = false;         // чи є в базі стовпці orders.box_list / box_check (SQL 27)
@@ -3886,6 +3900,7 @@ function fromOrder(r, lines, pays, rets, evs) {
     shippedAt: r.shipped_at, shippedBy: r.shipped_by,
     cancelledAt: r.cancelled_at, cancelledBy: r.cancelled_by, cancelReason: r.cancel_reason || '',
     archivedAt: r.archived_at || null, archivedBy: r.archived_by || null,
+    source: r.source === 'shop' ? 'shop' : 'crm',
     lines: ls,
     payments: pays.filter(p => p.order_id === r.id).map(p => ({ id: p.id, amount: +p.amount, at: p.paid_on, by: p.created_by, note: p.comment || '' })),
     returns: rets.filter(x => x.order_id === r.id).map(x => ({ id: x.id, at: x.returned_on, reason: x.reason || '', sum: +x.amount || 0, by: x.created_by })),
@@ -3962,6 +3977,26 @@ function bootFail(e){
   v.innerHTML = `<div class="bl-h">Не вдалося завантажити дані</div><div class="bl-s">${esc((e && e.message) || 'Немає зв’язку з базою')}</div>
     <button class="btn" style="margin-top:12px" onclick="location.reload()">Оновити сторінку</button>`;
 }
+/* Ролі колег бачить лише адмін (SQL 36): адмін бере всі профілі функцією
+   profiles_full(), решта — лише імена, логіни й склади. Свою роль кожен
+   отримує через my_access(). До SQL 36 — як раніше (select *). */
+const PROF_SAFE = 'id,email,name,removed,removed_at,last_seen,created_at,client,sites';
+async function fetchProfiles(){
+  if (ME && ME.role === 'admin') {
+    const r = await db.rpc('profiles_full');
+    if (!r.error && Array.isArray(r.data)) return { data: r.data, error: null };
+    return fetchAll('profiles');                 // до SQL 36 адмін читає таблицю напряму
+  }
+  const r = await db.from('profiles').select(PROF_SAFE);
+  if (!r.error) return { data: r.data || [], error: null };
+  return fetchAll('profiles');
+}
+/* своя роль у списку людей — з ME (у чужих профілях ролі немає) */
+function patchSelf(users){
+  const u = ME && users.find(x => x.id === ME.id);
+  if (u && !u.role) { u.role = ME.role; u.store = !!ME.store; }
+  return users;
+}
 async function fetchAll(table, opt = {}) {
   const STEP = 1000, out = [], key = opt.key || 'id';
   let total = null;
@@ -4034,7 +4069,7 @@ async function hydrate(opts) {
   const skipAudit = !!(opts && opts.soft && prevS && prevS.eco && Array.isArray(prevS.audit)
                        && AUDIT_AT && Date.now() - AUDIT_AT < ECO_AUDIT_EVERY);
   const [pf, iv, sk, sc, op, or_, ol, pa, rt, ev, au, st, tg, rc] = await Promise.all([
-    fetchAll('profiles'),
+    fetchProfiles(),
     fetchAll('invites', { filter: q => q.is('accepted_at', null) }),
     fetchAll('skus'),
     fetchAll('sku_costs'),
@@ -4060,6 +4095,7 @@ async function hydrate(opts) {
   // стовпець прайсу з'являється після SQL 25 — до того його не надсилаємо, щоб не зламати збереження
   if ((or_.data || []).length) PL_COL = 'price_list' in or_.data[0];
   if ((sk.data || []).length) SHELF_COL = 'shelf' in sk.data[0];
+  if ((pf.data || []).length) STORE_COL = 'store' in pf.data[0];
   TG = new Map(((tg && !tg.error && tg.data) || []).map(r => [String(r.code || '').trim().toUpperCase(), r.posted_at]));
   REC = new Map(((rc && !rc.error && rc.data) || []).filter(r => +r.rec > 0)
     .map(r => [String(r.code || '').trim().toUpperCase(), { rec: +r.rec, ua: +r.ua, post: r.ua_post }]));
@@ -4068,7 +4104,7 @@ async function hydrate(opts) {
 
   SNAP = {};
   S = {
-    users: (pf.data || []).map(p => ({ id: p.id, name: p.name, role: p.role, email: p.email, removed: p.removed, client: p.client || '', sites: Array.isArray(p.sites) && p.sites.length ? p.sites : allSites() })),
+    users: (pf.data || []).map(p => ({ id: p.id, name: p.name, role: p.role, store: !!p.store, email: p.email, removed: p.removed, client: p.client || '', sites: Array.isArray(p.sites) && p.sites.length ? p.sites : allSites() })),
     current: ME.id,
     seen: Object.fromEntries((pf.data || []).filter(p => p.last_seen).map(p => [p.id, new Date(p.last_seen).getTime()])),
     invites: (iv.data || []).map(i => ({ id: i.id, email: i.email, name: i.name || '', role: i.role, token: i.token, at: i.created_at, by: i.created_by })),
@@ -4116,7 +4152,7 @@ async function hydrate(opts) {
   (ev.data || []).forEach(e => remember('ev', e.id, e));
   if (skipAudit) S.audit.forEach(a => { const k = snapKey('audit', a.id); if (oldSnap[k]) SNAP[k] = oldSnap[k]; });  // збережене лишається збереженим
   else { (au.data || []).forEach(a => remember('audit', a.id, a)); AUDIT_AT = Date.now(); }
-  (pf.data || []).forEach(p => remember('profile', p.id, { id: p.id, name: p.name, role: p.role, client: p.client || null, sites: Array.isArray(p.sites) && p.sites.length ? p.sites : allSites(), removed: p.removed }));
+  patchSelf(S.users).forEach(u => remember('profile', u.id, { id: u.id, name: u.name, role: u.role, client: u.client || null, sites: u.sites, removed: u.removed, ...(STORE_COL ? { store: !!u.store } : {}) }));
   (iv.data || []).forEach(i => remember('invite', i.id, { id: i.id, email: i.email, name: i.name, role: i.role }));
   DATA_V = ver; FULL_AT = Date.now();
 
@@ -4432,9 +4468,9 @@ async function pushChanges() {
       // порядок полів має збігатися зі знімком у hydrate, інакше кожен запис
       // виглядав би зміненим і профілі оновлювалися б без потреби
       const uSites = (u.sites && u.sites.length) ? u.sites : allSites();
-      const row = { id: u.id, name: u.name, role: u.role, client: u.client || null, sites: uSites, removed: !!u.removed };
+      const row = { id: u.id, name: u.name, role: u.role, client: u.client || null, sites: uSites, removed: !!u.removed, ...(STORE_COL ? { store: !!u.store } : {}) };
       if (changed('profile', u.id, row)) {
-        const { error } = await db.from('profiles').update({ name: u.name, role: u.role, client: u.client || null, sites: uSites, removed: !!u.removed, removed_at: u.removed ? new Date().toISOString() : null }).eq('id', u.id);
+        const { error } = await db.from('profiles').update({ name: u.name, role: u.role, client: u.client || null, sites: uSites, removed: !!u.removed, removed_at: u.removed ? new Date().toISOString() : null, ...(STORE_COL ? { store: u.role === 'accountant' && !!u.store } : {}) }).eq('id', u.id);
         if (!error) remember('profile', u.id, row);
       }
     }
@@ -4709,7 +4745,12 @@ async function touchPresence(){
 
 async function afterLogin() {
   const { data: { user } } = await db.auth.getUser();
-  const { data: prof, error } = await db.from('profiles').select('*').eq('id', user.id).single();
+  let { data: prof, error } = await db.from('profiles').select(PROF_SAFE).eq('id', user.id).single();
+  if (!error && prof) {
+    const acc = await db.rpc('my_access');
+    if (!acc.error && acc.data) { prof.role = acc.data.role; prof.store = !!acc.data.store; }
+    else { const full = await db.from('profiles').select('*').eq('id', user.id).single(); if (!full.error && full.data) prof = full.data; }   // до SQL 36
+  }
   if (error || !prof) { toast(t('auth.noprofile')); await db.auth.signOut(); showAuth(); return; }
   if (prof.removed) { toast(t('auth.off')); await db.auth.signOut(); showAuth(); return; }
   ME = prof;
@@ -4996,11 +5037,11 @@ function render(){
     if(t==='exportBtn') return !can('fin') || ecoLock();
     if(FIN_TABS.includes(t)) return !can('fin');
     if(t==='debt') return !seeSale();
-    if(t==='chat') return me().role !== 'admin';   // поки що — лише адмін
+    if(t==='chat') return !seesChat();   // адмін і Головний бухгалтер CRM+store
     if(t==='scanBtn') return isClient();     // сканер — інструмент складу, не клієнта
     return false; };
   document.querySelectorAll('nav.tabs button').forEach(el=>{ el.style.display = hidden(el) ? 'none' : ''; });
-  if((FIN_TABS.includes(tab)&&!can('fin')) || (tab==='debt'&&!seeSale()) || (tab==='chat'&&me().role!=='admin')) tab='catalog';
+  if((FIN_TABS.includes(tab)&&!can('fin')) || (tab==='debt'&&!seeSale()) || (tab==='chat'&&!seesChat())) tab='catalog';
   document.body.classList.toggle('onchat', tab==='chat');
   { const nv = document.querySelector('nav.tabs'); if(nv) nv.classList.toggle('many', [...nv.querySelectorAll('button')].filter(b=>b.style.display!=='none').length >= 8); }
   drawChatBadge();
@@ -5434,7 +5475,9 @@ function skuIdHtml(x, extra, bc){
   </div>${extra||''}`;
 }
 const orderYY = o => o.yy ?? (new Date(o.at).getFullYear()%100);
-const orderNo = o => `${String(orderYY(o)).padStart(2,'0')}/${String(o.no).padStart(7,'0')}`;
+const orderNo = o => `${o && o.source === 'shop' ? 'OS ' : ''}${String(orderYY(o)).padStart(2,'0')}/${String(o.no).padStart(7,'0')}`;
+/* номер для показу: заявки з інтернет-магазину — зеленим */
+const ordNoH = o => o && o.source === 'shop' ? `<span class="osno" title="Заявка з інтернет-магазину">${orderNo(o)}</span>` : orderNo(o);
 const fmtNo = (yy,no) => `${String(yy).padStart(2,'0')}/${String(no).padStart(7,'0')}`;
 const curYY = () => new Date().getFullYear()%100;
 function nextOrderNo(){ const yy=curYY(); S.orderSeqByYear=S.orderSeqByYear||{}; return {yy, no:(S.orderSeqByYear[yy]||0)+1}; }
@@ -5680,7 +5723,7 @@ function orderCard(o){
   const overdue = st==='unpaid' && o.due && o.due.slice(0,10)<todayStr();
   const b=orderActions(o);
   return `<div class="ocard" data-oview="${o.id}" role="button" tabindex="0" aria-label="Відкрити заявку № ${orderNo(o)}">
-    <div class="ohead"><b class="num">№ ${orderNo(o)}</b>${seeSale()&&!isClient()&&!allSmp(o)?plBadge(o.pl):''}<span class="stg ${STAGE_CLS[st]}">${stageLabel(o)}</span>${boxNeed(o)&&!isClient()?`<span class="stg st-cancel">${o.boxCheck?'перевірте коробки':'немає коробок'}</span>`:''}${o.sample&&st!=='sample'?'<span class="stg st-sample">пробники</span>':''}${hasRet(o)?'<span class="stg st-cancel" style="text-decoration:none">повернення</span>':''}</div>
+    <div class="ohead"><b class="num">№ ${ordNoH(o)}</b>${seeSale()&&!isClient()&&!allSmp(o)?plBadge(o.pl):''}<span class="stg ${STAGE_CLS[st]}">${stageLabel(o)}</span>${boxNeed(o)&&!isClient()?`<span class="stg st-cancel">${o.boxCheck?'перевірте коробки':'немає коробок'}</span>`:''}${o.sample&&st!=='sample'?'<span class="stg st-sample">пробники</span>':''}${hasRet(o)?'<span class="stg st-cancel" style="text-decoration:none">повернення</span>':''}</div>
     <div class="oline"><b>${esc(o.client)}</b>${viewSites().length>1?`<span class="stg" style="background:var(--indigo-soft);color:var(--gold-deep)">${esc(siteTag(siteOf(o)))}</span>`:''}</div>
     <div class="sub num" style="color:var(--muted);font-size:13px;margin-bottom:6px">${n} ${pos(n)} · ${fmtKg(oKg(o))} кг / ${fmtN(oCn(o))} к${!seeSale()?'':allSmp(o)&&!oShip(o)?' · без оплати':` · <b style="color:var(--ink)">${fmtEur(oTotal(o))}</b>${oShip(o)?` <span style="font-size:12px">(з доставкою)</span>`:''}`}</div>
     ${o.lines.slice(0,2).map((li,i)=>lineHtml(o,li,i)).join('')}
@@ -5702,7 +5745,7 @@ const canEditOrder = o => o.status==='active' && (can('fin')
 function openOrderView(id){
   const o=oById(id); if(!o) return;
   const st=oStage(o);
-  openSheet(`${head('Заявка № '+orderNo(o)+' від '+fmtDate(o.at))}
+  openSheet(`${head('Заявка № '+ordNoH(o)+' від '+fmtDate(o.at))}
     <div class="ohead">${seeSale()&&!isClient()&&!allSmp(o)?plBadge(o.pl):''}<span class="stg ${STAGE_CLS[st]}">${stageLabel(o)}</span>${boxNeed(o)&&!isClient()?`<span class="stg st-cancel">${o.boxCheck?'перевірте коробки':'немає коробок'}</span>`:''}${o.sample&&st!=='sample'?'<span class="stg st-sample">пробники</span>':''}${hasRet(o)?'<span class="stg st-cancel" style="text-decoration:none">повернення</span>':''}</div>
     <div class="box">
       <div class="oline" style="font-size:18px"><b>${esc(o.client)}</b></div>
@@ -6054,7 +6097,7 @@ function openInvoice(id){
   openSheet(`${head('Замовлення № '+orderNo(o))}
     <div class="ipfit"><div class="invprev">
       <div class="ip-top"><div class="ip-co">Diamant Group Filati</div><div class="ip-sub">Premium Italian Stock Yarn</div></div>
-      <div class="ip-h1">Замовлення № ${orderNo(o)}</div>
+      <div class="ip-h1">Замовлення № ${ordNoH(o)}</div>
       <div class="ip-meta">
         <div><span>Клієнт:</span> <b>${esc(o.client)}</b></div>
         <div><span>Дата заявки:</span> <b>${fmtDate(o.at)}</b></div>
@@ -6131,7 +6174,7 @@ async function exportInvoice(id){
 
 function openCarrier(id){
   const o=oById(id); if(!o||!can('fin')) return;
-  openSheet(`${head('№ '+orderNo(o)+' · перевізник')}
+  openSheet(`${head('№ '+ordNoH(o)+' · перевізник')}
     <div id="carerr"></div>
     <p style="margin:0 0 10px"><b>${esc(o.client)}</b></p>
     <div class="seg" role="radiogroup" aria-label="Доставка">
@@ -6180,7 +6223,7 @@ function viewDebt(){
   const mgrKeys=Object.keys(byMgr).sort((a,b)=>byMgr[b].reduce((t,o)=>t+oOwed(o),0)-byMgr[a].reduce((t,o)=>t+oOwed(o),0));
   const orderRow = o => { const od=o.due&&o.due.slice(0,10)<todayStr(); const dn=daysOver(o);
     return `<div class="drow ${od?'over':''}" data-oview="${o.id}" role="button" tabindex="0">
-      <div class="drow-t"><b class="num">№ ${orderNo(o)}</b>${plBadge(o.pl)}${od?`<span class="odbadge num">прострочено ${dn} ${dayWord(dn)}</span>`:''}<span class="num dsum ${od?'neg':''}">${fmtEur(oOwed(o))}</span></div>
+      <div class="drow-t"><b class="num">№ ${ordNoH(o)}</b>${plBadge(o.pl)}${od?`<span class="odbadge num">прострочено ${dn} ${dayWord(dn)}</span>`:''}<span class="num dsum ${od?'neg':''}">${fmtEur(oOwed(o))}</span></div>
       <div class="sub num" style="color:var(--muted);font-size:12.5px">${oPaid(o)>0?`оплачено ${fmtEur(oPaid(o))} з ${fmtEur(oTotal(o))} · `:`сума ${fmtEur(oTotal(o))} · `}відвантажено ${o.shippedAt?fmtDate(o.shippedAt):'—'} + ${o.days} дн. · оплатити до <span class="${od?'neg':''}">${o.due?fmtDate(o.due):'—'}</span></div>
     </div>`; };
   $('#view').innerHTML = `
@@ -6214,7 +6257,7 @@ function orderPick(id){ const o=oById(id); if(!o||!can('pick')||o.pickAt) return
 function openPicked(id){
   const o=oById(id); if(!canBox(o)) return;
   const store = can('pick') || can('fin');   // склад і бухгалтерія можуть уточнити фактичні кг; автор заявки — ні
-  openSheet(`${head('№ '+orderNo(o)+' · коробки')}
+  openSheet(`${head('№ '+ordNoH(o)+' · коробки')}
     <div id="pkerr"></div>
     <p style="margin:0 0 10px"><b>${esc(o.client)}</b> · ${o.lines.length} ${pos(o.lines.length)}</p>
     <p class="hint" style="margin:0 0 8px">${store?'Впишіть фактичні кг і конуси зі складу, якщо вони відрізняються від замовлених. ':''}Внесіть коробки й підтвердіть збірку.</p>
@@ -6282,7 +6325,7 @@ function savePicked(id){
 }
 function openBoxes(id){
   const o=oById(id); if(!o||!(can('pick')||can('fin'))) return;
-  openSheet(`${head('№ '+orderNo(o)+' · коробки')}
+  openSheet(`${head('№ '+ordNoH(o)+' · коробки')}
     <div id="bxerr"></div>
     <p style="margin:0 0 6px"><b>${esc(o.client)}</b> · ${o.lines.length} ${pos(o.lines.length)} · нетто ${fmtKg(oKg(o))} кг / ${fmtN(oCn(o))} к</p>
     ${o.boxCheck?'<p class="hint neg" style="margin:0 0 8px">Заявку змінили після збірки — перевірте кількість коробок, розміри й вагу.</p>':''}
@@ -6305,7 +6348,7 @@ function saveBoxes(id){
 function openApprove(id){
   const o=oById(id); if(!o||oStage(o)!=='wait'||!can('fin')) return;
   if(boxNeed(o)){ openBoxes(id); return; }
-  openSheet(`${head('№ '+orderNo(o)+' · дозвіл')}
+  openSheet(`${head('№ '+ordNoH(o)+' · дозвіл')}
     <p style="margin:0 0 10px"><b>${esc(o.client)}</b> · ${o.lines.length} ${pos(o.lines.length)} · ${fmtEur(oTotal(o))}${oShip(o)?` (з доставкою ${fmtEur(oShip(o))})`:''}</p>
     <div class="pair">
       <label class="f">Умови оплати<select id="aTerms">
@@ -6342,7 +6385,7 @@ function saveApprove(id){
 function openShip(id){
   const o=oById(id); if(!o) return;
   if(boxNeed(o)){ if(can('pick')||can('fin')) openBoxes(id); else toast('Спершу внесіть коробки', 2500, true); return; }
-  openSheet(`${head('№ '+orderNo(o)+' · відвантаження')}
+  openSheet(`${head('№ '+ordNoH(o)+' · відвантаження')}
     <div id="serr"></div>
     <p style="margin:0 0 10px"><b>${esc(o.client)}</b></p>
     ${o.lines.map((li,i)=>`<div class="odl"><div class="odl-h"><span class="lno">${i+1}</span>${skuRowZ(skuById(li.sku)||{})}</div>
@@ -6385,7 +6428,7 @@ function saveShip(id){
 function openPaid(id){
   const o=oById(id); if(!o) return;
   const paid=oPaid(o), owed=oOwed(o);
-  openSheet(`${head('№ '+orderNo(o)+' · оплата')}
+  openSheet(`${head('№ '+ordNoH(o)+' · оплата')}
     <div id="payerr"></div>
     <p style="margin:0 0 10px"><b>${esc(o.client)}</b>${o.due?` · термін ${fmtDate(o.due)}`:''}</p>
     <div class="box">
@@ -6472,7 +6515,7 @@ function syncShippedOps(){
 function openOrderFix(id){
   const o=oById(id); if(!o||!can('fin')||o.status!=='shipped') return;
   const paidN=(o.payments||[]).length;
-  openSheet(`${head('№ '+orderNo(o)+' · виправлення')}
+  openSheet(`${head('№ '+ordNoH(o)+' · виправлення')}
     <div id="fxerr"></div>
     <p style="margin:0 0 8px"><b>${esc(o.client)}</b> · відвантажено ${fmtDate(o.shippedAt)}</p>
     <p class="hint" style="margin:0 0 10px;color:var(--red)">Кілограми й конуси вже списані зі складу — тут їх не змінюють. Якщо помилка в кількості, оформіть повернення.</p>
@@ -6550,7 +6593,7 @@ function saveOrderFix(id){
 }
 function openReturn(id){
   const o=oById(id); if(!o||!can('fin')||o.status!=='shipped') return;
-  openSheet(`${head('№ '+orderNo(o)+' · повернення')}
+  openSheet(`${head('№ '+ordNoH(o)+' · повернення')}
     <div id="rterr"></div>
     <p style="margin:0 0 10px"><b>${esc(o.client)}</b> · відвантажено ${fmtDate(o.shippedAt)}</p>
     <p class="hint" style="margin:0 0 8px">Вкажіть, скільки повертається. Товар стане на склад датою повернення, сума заявки зменшиться.</p>
@@ -6606,7 +6649,7 @@ function saveReturn(id){
 function openCancel(id){
   const o=oById(id); if(!o) return;
   if(o.status==='shipped'){ toast('Відвантажену заявку не анулюють — оформіть повернення'); return; }
-  openSheet(`${head('Анулювати № '+orderNo(o)+'?')}
+  openSheet(`${head('Анулювати № '+ordNoH(o)+'?')}
     <div class="box">
       <p style="margin:0 0 6px"><b>${esc(o.client)}</b> · ${o.lines.length} ${pos(o.lines.length)} · ${fmtKg(oKg(o))} кг / ${fmtN(oCn(o))} к</p>
       <p class="hint" style="margin:0">Резерв знімається, товар знову стане вільним.</p>
@@ -6681,7 +6724,7 @@ function openOnline(){
   const n=list.filter(isOnline).length;
   openSheet(`${head('Хто в базі зараз')}
     <p class="hint" style="margin:0 0 8px">Зараз онлайн: ${n} з ${list.length}</p>
-    <div class="box ulist-sm">${list.map(u=>`<div class="urow">${avatar(u)}<div class="grow" style="flex:1;min-width:0"><b>${esc(u.name)}</b>${u.id===S.current?'<span class="me">це ви</span>':''}<div class="sub">${ROLE[u.role]} · ${isOnline(u)?'<span class="onnow">онлайн зараз</span>':agoText(seenAt(u))}</div></div></div>`).join('')}</div>`, 'mini');
+    <div class="box ulist-sm">${list.map(u=>`<div class="urow">${avatar(u)}<div class="grow" style="flex:1;min-width:0"><b>${esc(u.name)}</b>${u.id===S.current?'<span class="me">це ви</span>':''}<div class="sub">${can('users')?ROLE[roleKey(u)]+' · ':''}${isOnline(u)?'<span class="onnow">онлайн зараз</span>':agoText(seenAt(u))}</div></div></div>`).join('')}</div>`, 'mini');
 }
 
 const roleOptions = sel => Object.keys(ROLE).map(r=>`<option value="${r}" ${r===sel?'selected':''}>${ROLE[r]}</option>`).join('');
@@ -6714,7 +6757,7 @@ function openSettings(){
         <b>${esc(u.name)}</b>${u.id===S.current?'<span class="me">це ви</span>':''}
         <div class="sub" style="color:var(--muted);font-size:13px;overflow-wrap:anywhere">${esc(loginOf(u.email||''))}</div>
         ${admin?`<div style="display:flex;gap:6px;margin-top:6px;align-items:center">
-          <select data-urole="${u.id}" style="flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 8px;font-size:14px" ${u.id===S.current?'disabled title="Свою роль змінити не можна"':''}>${Object.keys(ROLE).map(r=>`<option value="${r}" ${r===u.role?'selected':''}>${ROLE[r]}</option>`).join('')}</select>
+          <select data-urole="${u.id}" style="flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 8px;font-size:14px" ${u.id===S.current?'disabled title="Свою роль змінити не можна"':''}>${Object.keys(ROLE).map(r=>`<option value="${r}" ${r===roleKey(u)?'selected':''}>${ROLE[r]}</option>`).join('')}</select>
           ${u.id===S.current?'':`<button class="btn small ghost" data-rmuser="${u.id}">Вимкнути</button>`}
           ${u.id!==S.current&&me().role==='admin'?`<button class="btn small ghost" data-purgeuser="${u.id}">Видалити назавжди</button>`:''}
         </div>
@@ -6722,7 +6765,7 @@ function openSettings(){
         ${u.role==='client'?`<label class="f" style="margin:6px 0 0;font-size:13px">Клієнт у заявках
           <input data-uclient="${u.id}" value="${esc(u.client||'')}" placeholder="Точна назва клієнта" autocomplete="off"></label>
           ${u.client?'':'<p class="hint" style="margin:4px 0 0;color:var(--red)">Поки назву не вказано, людина не побачить жодної заявки.</p>'}`:''}`
-        :`<div class="sub" style="font-size:13px">${ROLE[u.role]}${u.role==='client'&&u.client?' · '+esc(u.client):''}${u.role==='admin'||u.role==='accountant'?'':' · '+esc((u.sites&&u.sites.length?u.sites:allSites()).map(siteTag).join(', '))}</div>`}
+        :`<div class="sub" style="font-size:13px">Склади: ${esc((u.sites&&u.sites.length?u.sites:allSites()).map(siteTag).join(', '))}</div>`}
       </div></div>`).join('')}
     </div>`}
     ${admin?`<div class="box"><h3>Змінити пароль</h3>
@@ -6758,7 +6801,7 @@ function openSettings(){
     </div>`:(S.eco?`<div class="box"><h3>Економ-режим</h3>
       <p class="hint" style="margin:0">Адмін увімкнув економію трафіку: у картках зменшені фото (натисніть, щоб побачити повне), зміни інших людей з’являються до 3 хв пізніше.</p></div>`:'')}
     <div class="box"><h3>Ви в системі</h3>
-      <div class="urow">${avatar(me(),'big')}<div style="flex:1;min-width:0"><b>${esc(me().name)}</b><div class="sub" style="color:var(--muted);font-size:13px">${esc(loginOf(ME?ME.email:''))} · <span>${ROLE[me().role]}</span></div></div></div>
+      <div class="urow">${avatar(me(),'big')}<div style="flex:1;min-width:0"><b>${esc(me().name)}</b><div class="sub" style="color:var(--muted);font-size:13px">${esc(loginOf(ME?ME.email:''))} · <span>${ROLE[roleKey(me())]}</span></div></div></div>
       <button class="btn ghost" id="logoutBtn" style="width:100%;margin-top:8px">Вийти</button>
     </div></div>`);
   rmArm=null;
@@ -6782,10 +6825,12 @@ async function callAccess(body){
 }
 
 async function reloadUsers(){
-  const { data } = await db.from('profiles').select('*');
+  const { data } = await fetchProfiles();
   if(!data) return;
-  S.users = data.map(pf=>({ id:pf.id, name:pf.name, role:pf.role, email:pf.email, removed:pf.removed }));
-  data.forEach(pf=>remember('profile', pf.id, { id:pf.id, name:pf.name, role:pf.role, removed:pf.removed }));
+  if(data.length) STORE_COL = 'store' in data[0];
+  S.users = patchSelf(data.map(pf=>({ id:pf.id, name:pf.name, role:pf.role, store:!!pf.store, email:pf.email, removed:pf.removed,
+    client:pf.client||'', sites:Array.isArray(pf.sites)&&pf.sites.length?pf.sites:allSites() })));
+  S.users.forEach(u=>remember('profile', u.id, { id:u.id, name:u.name, role:u.role, client:u.client||null, sites:u.sites, removed:u.removed, ...(STORE_COL ? { store: !!u.store } : {}) }));
 }
 
 function busy(sel, on, label){
@@ -6826,11 +6871,13 @@ async function copyCreds(v){
 
 async function sendInvite(){
   const login=$('#iEmail').value.trim().toLowerCase(), name=$('#iName').value.trim(),
-        role=$('#iRole').value, password=$('#iPass').value,
+        roleSel=$('#iRole').value, password=$('#iPass').value,
         client=($('#iClient')?$('#iClient').value:'').trim();
+  const store = roleSel==='accountant_store', role = store ? 'accountant' : roleSel;
   let sites = [...document.querySelectorAll('[data-isite]')].filter(x=>x.checked).map(x=>x.value);
   if(role==='admin' || role==='accountant' || !sites.length) sites = allSites();
   const fe=m=>{$('#ierr').innerHTML=`<div class="err">${m}</div>`;};
+  if(store && !STORE_COL) return fe('Роль «Головний бухгалтер CRM+store» з’явиться після SQL 35 у Supabase.');
   if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(login)) return fe('Логін: 3–32 символи, латиниця, цифри, крапка, дефіс або підкреслення.');
   if(activeUsers().some(u=>loginOf(u.email||'').toLowerCase()===login)) return fe('Такий логін уже зайнятий.');
   if(password.length < 8) return fe('Пароль — щонайменше 8 символів.');
@@ -6843,6 +6890,7 @@ async function sendInvite(){
   if(!r.ok) return fe(r.msg);
 
   await reloadUsers();
+  if(store){ const nu = S.users.find(u => loginOf(u.email||'').toLowerCase()===login); if(nu){ nu.store = true; save(); } }
   toast('Доступ для «' + (name||login) + '» створено');
   openSettings();
   credsCard('iout', login, password);
@@ -7064,6 +7112,10 @@ function backupHtml(){
 
 /* таблиця цілком: PostgREST віддає не більше 1000 рядків за раз */
 async function bkFetchAll(table, orderCol){
+  if(table === 'profiles'){
+    const r = await db.rpc('profiles_full');
+    if(!r.error && Array.isArray(r.data)) return { rows: r.data };
+  }
   const out = [], step = 1000;
   for(let from = 0; ; from += step){
     const { data, error } = await db.from(table).select('*').order(orderCol, {ascending:true}).range(from, from + step - 1);
@@ -7564,11 +7616,13 @@ function setUserSite(uidv, code, on){
 
 function setRole(uidv, role){
   const u=S.users.find(x=>x.id===uidv); if(!u) return;
+  const store = role==='accountant_store'; if(store) role='accountant';
+  if(store && !STORE_COL){ toast('Спершу виконайте в Supabase SQL 35'); openSettings(); return; }
   const admins=activeUsers().filter(x=>CAN[x.role] && CAN[x.role].users);
   if(CAN[u.role] && CAN[u.role].users && !(CAN[role]||{}).users && admins.length<=1){ toast('Має лишитися хоча б один Адмін'); openSettings(); return; }
-  u.role=role;
+  u.role=role; u.store=store;
   if(role!=='client') u.client='';          // прив'язка має сенс лише для клієнта
-  if(save()){ toast(u.name+': '+ROLE[role]); render();
+  if(save()){ toast(u.name+': '+ROLE[roleKey(u)]); render();
     // панель треба перемалювати: у клієнта з'являється поле з назвою клієнта
     if($('#roleInfoBtn')) openSettings();
   }
@@ -9110,7 +9164,7 @@ document.addEventListener('change', async e=>{
   if(t.dataset && t.dataset.xs){ xSync(); }
   if(t.id==='iRole'){
     $('#iRoleDesc').textContent='Може: '+ROLE_DESC[t.value];
-    const sw=$('#iSitesWrap'); if(sw) sw.style.display=(t.value==='admin'||t.value==='accountant')?'none':'';
+    const sw=$('#iSitesWrap'); if(sw) sw.style.display=(t.value==='admin'||t.value==='accountant'||t.value==='accountant_store')?'none':'';
     const w=$('#iClientWrap'); if(w) w.style.display = t.value==='client' ? 'block' : 'none';
   }
   if(t.dataset && t.dataset.urole){ setRole(t.dataset.urole, t.value); }
