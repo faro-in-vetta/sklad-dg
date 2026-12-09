@@ -80,6 +80,74 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--indigo);outline-offset:2px}
 .num{font-variant-numeric:tabular-nums}
 .wrap{max-width:720px;margin:0 auto;padding:0 16px}
+/* ---------- чат з клієнтами інтернет-магазину ---------- */
+body.onchat #view{max-width:1100px}
+.nbadge{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:#C0392B;color:#fff;font:700 10.5px/17px Inter,system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--surface)}
+nav.tabs button.navchat{position:relative}
+@media (max-width:420px){nav.tabs.many button span{font-size:8.6px;letter-spacing:-.3px}nav.tabs.many .tabbtn svg,nav.tabs.many [data-tab] svg{padding:4px 7px}}
+.chat{display:grid;grid-template-columns:320px minmax(0,1fr);border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface);overflow:hidden;margin-top:10px}
+.chl{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0}
+.chl-h{padding:10px;border-bottom:1px solid var(--line)}
+.chl-h input{width:100%;height:34px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);color:var(--ink);font-size:13.5px}
+.chl-list{overflow-y:auto;flex:1}
+.chi{display:flex;gap:10px;align-items:center;width:100%;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;color:var(--ink);cursor:pointer}
+.chi:hover{background:var(--bg)}
+.chi.on{background:var(--indigo-soft)}
+.chav{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff;font-weight:700;font-size:15px}
+.chav.dg{background:#1a1208;color:var(--gold-light)}
+.chi-m{flex:1;min-width:0}
+.chi-t{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.chi-t b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chi-t time{font-size:11.5px;color:var(--muted);flex:none}
+.chi-s{display:flex;justify-content:space-between;gap:6px;align-items:center;margin-top:2px}
+.chi-s span{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chi-s i{font-style:normal;background:var(--gold);color:#fff;border-radius:999px;min-width:19px;height:19px;padding:0 6px;font-size:11px;font-weight:700;display:grid;place-items:center;flex:none}
+.chl-f{padding:8px 12px;font-size:11px;color:var(--muted);border-top:1px solid var(--line);line-height:1.35}
+.chr{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--bg)}
+.chr-h{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
+.chr-h .chav{width:36px;height:36px;font-size:13px}
+.chr-h .chwho{flex:1;min-width:0}
+.chr-h .chwho b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chr-h .chwho span{font-size:12px;color:var(--muted)}
+.chback{display:none;border:0;background:none;color:var(--ink);padding:4px;margin-left:-4px}
+.chback svg{width:22px;height:22px}
+.chord{font-size:12px;border:1px solid var(--gold);color:var(--gold-deep);border-radius:999px;padding:3px 10px;background:none;white-space:nowrap}
+.chmsgs{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.chday{align-self:center;font-size:11.5px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin:8px 0 4px}
+.chsys{align-self:center;font-size:11.5px;color:var(--muted);text-align:center;max-width:80%}
+.msg{max-width:min(72%,520px);padding:7px 10px 5px;border-radius:12px;font-size:13.5px;line-height:1.4;box-shadow:0 1px 1px rgba(0,0,0,.06);overflow-wrap:anywhere}
+.msg.in{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.out{align-self:flex-end;background:#F3E3C8;border-bottom-right-radius:4px}
+.msg .au{display:block;font-size:12px;font-weight:700;margin-bottom:1px}
+.msg.in .au{color:#2F6E9E}
+.msg.out .au{color:var(--gold-deep)}
+.msg .tm{display:block;text-align:right;font-size:10.5px;color:var(--muted);margin-top:2px}
+.mfile{display:flex;align-items:center;gap:10px;padding:6px 8px;margin:2px 0 3px;border-radius:9px;background:rgba(255,255,255,.55);border:1px solid var(--line);color:var(--ink);text-decoration:none;min-width:220px}
+.mfile .fi{width:34px;height:40px;border-radius:5px;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:700;flex:none}
+.mfile .fi.pdf{background:#C0392B}.mfile .fi.doc{background:#2B5797}.mfile .fi.xls{background:#1E7145}.mfile .fi.img{background:#8A6030}
+.mfile .fn{flex:1;min-width:0}
+.mfile .fn b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mfile .fn span{font-size:11.5px;color:var(--muted)}
+.mfile svg{width:20px;height:20px;color:var(--gold-deep);flex:none}
+.chin{display:flex;align-items:flex-end;gap:8px;padding:8px 10px;background:var(--surface);border-top:1px solid var(--line);position:relative}
+.chin textarea{flex:1;resize:none;min-height:38px;max-height:120px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;background:var(--bg);color:var(--ink)}
+.chbtn{width:38px;height:38px;border-radius:50%;border:0;display:grid;place-items:center;flex:none;background:none;color:var(--gold-deep)}
+.chbtn svg{width:22px;height:22px}
+.chbtn.send{background:var(--primary);color:var(--on-primary)}
+.chatt{position:absolute;left:10px;bottom:52px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:4px;z-index:5;min-width:250px}
+.chatt button{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;padding:9px 10px;border-radius:7px;font-size:13.5px;color:var(--ink);text-align:left}
+.chatt button:hover{background:var(--indigo-soft)}
+.chatt svg{width:18px;height:18px;color:var(--gold-deep)}
+.chempty{flex:1;display:grid;place-items:center;color:var(--muted);font-size:14px}
+@media (max-width:760px){
+  body.onchat #view{padding:0}
+  .chat{grid-template-columns:minmax(0,1fr);border-radius:0;border-left:0;border-right:0;margin-top:6px}
+  .chat.open .chl{display:none}
+  .chat:not(.open) .chr{display:none}
+  .chback{display:block}
+  .msg{max-width:86%}
+  .chord{display:none}
+}
 
 header.top{position:sticky;top:0;z-index:5;background:var(--surface);padding:8px 0 6px;border-bottom:2.5px solid var(--gold);box-shadow:0 2px 8px rgba(0,0,0,.06)}
 .top-row{display:flex;align-items:center;gap:10px}
@@ -992,6 +1060,8 @@ body.locked > header, body.locked > main, body.locked > nav{filter:blur(3px);poi
 <button class="tobot" id="toBottom" aria-label="Прокрутити донизу"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v13M6 13l6 6 6-6"/></svg></button>
 
 <nav class="tabs"><div class="in">
+  <button data-tab="chat" class="navchat">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Чат</span><i class="nbadge" id="chatBadge" hidden></i></button>
   <button data-tab="catalog" aria-current="true">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="nl" data-i18n="nav.catalog">Склад<br>залишки</span></button>
   <button data-tab="reserves">
@@ -1383,6 +1453,18 @@ const PHRASES = {
     'Каталог':'Catalogo',
     'Кашемір':'Cashmere',
     'Клієнт':'Cliente',
+    'Чат':'Chat',
+    'Пошук клієнта':'Cerca cliente',
+    'Розмов поки немає. Чат підключиться після запуску нового проєкту інтернет-магазину.':'Ancora nessuna conversazione. La chat si collegherà dopo il lancio del nuovo negozio online.',
+    'Повідомлення зберігаються 3 місяці. Розмова без активності понад місяць закривається.':'I messaggi si conservano 3 mesi. Una conversazione inattiva da oltre un mese viene chiusa.',
+    'Тут з’являться повідомлення клієнтів інтернет-магазину':'Qui compariranno i messaggi dei clienti del negozio online',
+    'Оберіть розмову ліворуч':'Scegli una conversazione a sinistra',
+    'Повідомлення від DG Filati…':'Messaggio da DG Filati…',
+    'Розмова з клієнтом інтернет-магазину. Повідомлення зберігаються 3 місяці.':'Conversazione con un cliente del negozio online. I messaggi si conservano 3 mesi.',
+    'Надіслати документ':'Invia documento',
+    'Файл з комп\'ютера (PDF, Word, Excel, фото)':'File dal computer (PDF, Word, Excel, foto)',
+    'Каталог «Вибрані» (Excel)':'Catalogo «Selezionati» (Excel)',
+    'Запрацює після запуску інтернет-магазину':'Funzionerà dopo il lancio del negozio online',
     'Вибрані':'Selezionati',
     'Позначити':'Seleziona',
     'Зняти всі позначки':'Togli tutte le selezioni',
@@ -2413,6 +2495,18 @@ const PHRASES = {
     'Каталог':'Catalogue',
     'Кашемір':'Cashmere',
     'Клієнт':'Customer',
+    'Чат':'Chat',
+    'Пошук клієнта':'Search customer',
+    'Розмов поки немає. Чат підключиться після запуску нового проєкту інтернет-магазину.':'No conversations yet. The chat will connect once the new online shop is launched.',
+    'Повідомлення зберігаються 3 місяці. Розмова без активності понад місяць закривається.':'Messages are kept for 3 months. A conversation inactive for over a month is closed.',
+    'Тут з’являться повідомлення клієнтів інтернет-магазину':'Messages from online shop customers will appear here',
+    'Оберіть розмову ліворуч':'Choose a conversation on the left',
+    'Повідомлення від DG Filati…':'Message from DG Filati…',
+    'Розмова з клієнтом інтернет-магазину. Повідомлення зберігаються 3 місяці.':'Conversation with an online shop customer. Messages are kept for 3 months.',
+    'Надіслати документ':'Send document',
+    'Файл з комп\'ютера (PDF, Word, Excel, фото)':'File from computer (PDF, Word, Excel, photo)',
+    'Каталог «Вибрані» (Excel)':'Catalogue “Selected” (Excel)',
+    'Запрацює після запуску інтернет-магазину':'Will work once the online shop is launched',
     'Вибрані':'Selected',
     'Позначити':'Select',
     'Зняти всі позначки':'Clear all selections',
@@ -4902,10 +4996,14 @@ function render(){
     if(t==='exportBtn') return !can('fin') || ecoLock();
     if(FIN_TABS.includes(t)) return !can('fin');
     if(t==='debt') return !seeSale();
+    if(t==='chat') return me().role !== 'admin';   // поки що — лише адмін
     if(t==='scanBtn') return isClient();     // сканер — інструмент складу, не клієнта
     return false; };
   document.querySelectorAll('nav.tabs button').forEach(el=>{ el.style.display = hidden(el) ? 'none' : ''; });
-  if((FIN_TABS.includes(tab)&&!can('fin')) || (tab==='debt'&&!seeSale())) tab='catalog';
+  if((FIN_TABS.includes(tab)&&!can('fin')) || (tab==='debt'&&!seeSale()) || (tab==='chat'&&me().role!=='admin')) tab='catalog';
+  document.body.classList.toggle('onchat', tab==='chat');
+  { const nv = document.querySelector('nav.tabs'); if(nv) nv.classList.toggle('many', [...nv.querySelectorAll('button')].filter(b=>b.style.display!=='none').length >= 8); }
+  drawChatBadge();
   $('#searchBar').style.display = tab==='catalog' ? 'flex' : 'none';
   $('#catFilters').style.display = tab==='catalog' ? 'flex' : 'none';
   { const ex = $('#cfExport'); if(ex) ex.style.display = (isClient() || ecoLock()) ? 'none' : ''; }
@@ -4920,7 +5018,7 @@ function render(){
   if(fs) fs.style.display = can('fin') ? '' : 'none';
   // хто зараз у базі — внутрішня кухня; клієнтові склад людей не показуємо
   drawOnlineBtn();
-  ({catalog:viewCatalog, reserves:viewReserves, debt:viewDebt, journal:viewJournal, stats:viewStats})[tab]();
+  ({chat:viewChat, catalog:viewCatalog, reserves:viewReserves, debt:viewDebt, journal:viewJournal, stats:viewStats})[tab]();
   drawSiteBtn();
   setTimeout(syncToBottom, 0);
 }
@@ -5233,6 +5331,96 @@ function viewCatalog(){
   }
   if(!jump) JUMPED = '';
 }
+
+/* ---------- чат з клієнтами інтернет-магазину ----------
+   Розмова = клієнт, зареєстрований у магазині. Менеджер підписаний «DG Filati».
+   Зберігаємо 3 місяці; розмова без активності понад місяць закривається (обнуляється).
+   Поки що лише оболонка: підключиться після запуску нового проєкту інтернет-магазину. */
+/* Розмови з бази нового проєкту магазину (dg-shop). Поки проєкт не запущено — порожньо.
+   SQL: sklad-dg-db/shop-chat/01_chat.sql. Формат розмови:
+   {id, name, company, country, email, order, unread, color, msgs:[{at, me, t, file:{n,k,sz}}]} */
+const CHAT_DEMO = [];
+let CHAT_SEL = '';                     // відкрита розмова
+let CHAT_Q = '';
+const chatInit = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const chatLast = c => c.msgs[c.msgs.length - 1];
+const chatTime = iso => { const d = new Date(iso), n = new Date();
+  if(d.toDateString() === n.toDateString()) return d.toLocaleTimeString('uk-UA', {hour:'2-digit', minute:'2-digit'});
+  return fmtDate(iso); };
+const chatUnread = () => CHAT_DEMO.reduce((t, c) => t + (c.unread || 0), 0);
+function drawChatBadge(){
+  const b = $('#chatBadge'); if(!b) return;
+  const n = chatUnread(); b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n);
+}
+const CH_SVG = {
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  clip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg>',
+  send:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>',
+  dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg>',
+  pc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg>',
+  ord:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
+  xls:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></svg>'
+};
+const FILE_TAG = {pdf:'PDF', doc:'DOC', xls:'XLS', img:'JPG'};
+function chatThreadHtml(c){
+  if(!c) return `<div class="chempty">${CHAT_DEMO.length ? 'Оберіть розмову ліворуч' : 'Тут з’являться повідомлення клієнтів інтернет-магазину'}</div>`;
+  let day = '';
+  const msgs = c.msgs.map(m => {
+    const dd = fmtDate(m.at); let sep = '';
+    if(dd !== day){ day = dd; sep = `<div class="chday">${esc(dd)}</div>`; }
+    const file = m.file ? `<a class="mfile" href="#" data-chfile title="Завантажити"><span class="fi ${m.file.k}">${FILE_TAG[m.file.k]||'FILE'}</span><span class="fn"><b>${esc(m.file.n)}</b><span>${esc(m.file.sz)}</span></span>${CH_SVG.dl}</a>` : '';
+    return sep + `<div class="msg ${m.me ? 'out' : 'in'}" data-notr><span class="au">${m.me ? 'DG Filati' : esc(c.name)}</span>${file}${m.t ? esc(m.t) : ''}<span class="tm">${new Date(m.at).toLocaleTimeString('uk-UA', {hour:'2-digit', minute:'2-digit'})}</span></div>`;
+  }).join('');
+  return `<div class="chr-h"><button class="chback" data-chback aria-label="Назад">${CH_SVG.back}</button>
+      <span class="chav" style="background:${c.color}">${esc(chatInit(c.name))}</span>
+      <span class="chwho"><b data-notr>${esc(c.name)}</b><span data-notr>${esc([c.company, c.country, c.email].filter(Boolean).join(' · '))}</span></span>
+      ${c.order ? `<button class="chord" data-oview-demo>Заявка № ${esc(c.order)}</button>` : ''}</div>
+    <div class="chmsgs" id="chMsgs"><div class="chsys">Розмова з клієнтом інтернет-магазину. Повідомлення зберігаються 3 місяці.</div>${msgs}</div>
+    <div class="chin"><button class="chbtn" data-chatt aria-label="Надіслати документ" title="Надіслати документ">${CH_SVG.clip}</button>
+      <textarea id="chText" rows="1" placeholder="Повідомлення від DG Filati…"></textarea>
+      <button class="chbtn send" data-chsend aria-label="Надіслати">${CH_SVG.send}</button>
+      <div class="chatt" id="chAtt" hidden>
+        <button data-chpick="pc">${CH_SVG.pc}Файл з комп'ютера (PDF, Word, Excel, фото)</button>
+        ${c.order ? `<button data-chpick="inv">${CH_SVG.ord}Замовлення № ${esc(c.order)} (Word)</button>` : ''}
+        <button data-chpick="cat">${CH_SVG.xls}Каталог «Вибрані» (Excel)</button>
+      </div></div>`;
+}
+function viewChat(){
+  const list = CHAT_DEMO.filter(c => !CHAT_Q || (c.name + ' ' + c.company + ' ' + c.email).toLowerCase().includes(CHAT_Q.toLowerCase()))
+    .sort((a, b) => chatLast(b).at.localeCompare(chatLast(a).at));
+  const cur = CHAT_DEMO.find(c => c.id === CHAT_SEL);
+  $('#view').innerHTML = `<div class="chat${cur ? ' open' : ''}" id="chatBox">
+    <div class="chl"><div class="chl-h"><input id="chQ" type="search" placeholder="Пошук клієнта" value="${esc(CHAT_Q)}"></div>
+      <div class="chl-list">${!CHAT_DEMO.length ? `<div class="chsys" style="padding:24px 16px">Розмов поки немає. Чат підключиться після запуску нового проєкту інтернет-магазину.</div>` : ''}${list.map(c => { const l = chatLast(c);
+        return `<button class="chi${c.id === CHAT_SEL ? ' on' : ''}" data-chat="${c.id}"><span class="chav" style="background:${c.color}">${esc(chatInit(c.name))}</span>
+          <span class="chi-m"><span class="chi-t"><b data-notr>${esc(c.name)}</b><time>${esc(chatTime(l.at))}</time></span>
+          <span class="chi-s"><span data-notr>${l.me ? 'DG Filati: ' : ''}${l.file ? '📎 ' + esc(l.file.n) : esc(l.t)}</span>${c.unread ? `<i>${c.unread}</i>` : ''}</span></span></button>`; }).join('')}</div>
+      <div class="chl-f">Повідомлення зберігаються 3 місяці. Розмова без активності понад місяць закривається.</div></div>
+    <div class="chr">${chatThreadHtml(cur)}</div></div>`;
+  chatFit();
+  const m = $('#chMsgs'); if(m) m.scrollTop = m.scrollHeight;
+}
+/* висота чату — до нижнього меню, щоб прокручувалися лише розмови */
+function chatFit(){
+  const b = $('#chatBox'); if(!b) return;
+  const nav = document.querySelector('nav.tabs');
+  b.style.height = Math.max(320, innerHeight - b.getBoundingClientRect().top - (nav ? nav.offsetHeight : 0) - 10) + 'px';
+}
+addEventListener('resize', () => { if(tab === 'chat') chatFit(); });
+document.addEventListener('click', e => {
+  if(tab !== 'chat' || !e.target.closest) return;
+  const c = e.target.closest('[data-chat]');
+  if(c){ CHAT_SEL = c.dataset.chat; const x = CHAT_DEMO.find(k => k.id === CHAT_SEL); if(x) x.unread = 0; drawChatBadge(); viewChat(); return; }
+  if(e.target.closest('[data-chback]')){ CHAT_SEL = ''; viewChat(); return; }
+  if(e.target.closest('[data-chatt]')){ const a = $('#chAtt'); if(a) a.hidden = !a.hidden; return; }
+  if(e.target.closest('[data-chpick]') || e.target.closest('[data-chfile]') || e.target.closest('[data-oview-demo]')){ e.preventDefault(); const a = $('#chAtt'); if(a) a.hidden = true; toast('Запрацює після запуску інтернет-магазину'); return; }
+  if(e.target.closest('[data-chsend]')){
+    const ta = $('#chText'), x = CHAT_DEMO.find(k => k.id === CHAT_SEL);
+    if(ta && x && ta.value.trim()){ x.msgs.push({at:new Date().toISOString(), me:1, t:ta.value.trim()}); viewChat(); }
+    return; }
+  const a = $('#chAtt'); if(a && !a.hidden && !e.target.closest('#chAtt')) a.hidden = true;
+});
+document.addEventListener('input', e => { if(e.target && e.target.id === 'chQ'){ CHAT_Q = e.target.value; const pos = e.target.selectionStart; viewChat(); const q = $('#chQ'); if(q){ q.focus(); q.setSelectionRange(pos, pos); } } });
 
 /* ---------- заявки (кілька позицій) ---------- */
 function skuIdHtml(x, extra, bc){
