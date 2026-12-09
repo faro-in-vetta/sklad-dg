@@ -5037,7 +5037,7 @@ function render(){
     if(t==='exportBtn') return !can('fin') || ecoLock();
     if(FIN_TABS.includes(t)) return !can('fin');
     if(t==='debt') return !seeSale();
-    if(t==='chat') return !seesChat();   // адмін і Головний бухгалтер CRM+store
+    if(t==='chat') return !ME || !seesChat();   // до входу (демо-дані) не показуємо   // адмін і Головний бухгалтер CRM+store
     if(t==='scanBtn') return isClient();     // сканер — інструмент складу, не клієнта
     return false; };
   document.querySelectorAll('nav.tabs button').forEach(el=>{ el.style.display = hidden(el) ? 'none' : ''; });
@@ -5083,7 +5083,7 @@ let PICK = new Set();
 try{ PICK = new Set(JSON.parse(localStorage.getItem('sklad-pick') || '[]')); }catch(e){ PICK = new Set(); }
 const pickSave = () => { try{ localStorage.setItem('sklad-pick', JSON.stringify([...PICK])); }catch(e){} };
 const PICK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-const pickHtml = s => `<span class="spick${PICK.has(s.id) ? ' on' : ''}" role="checkbox" tabindex="0" aria-checked="${PICK.has(s.id)}" data-pick="${s.id}" title="Позначити" aria-label="Позначити">${PICK_SVG}</span>`;
+const pickHtml = s => `<span class="spick${PICK.has(s.id) ? ' on' : ''}" role="checkbox" tabindex="0" aria-checked="${PICK.has(s.id)}" data-skupick="${s.id}" title="Позначити" aria-label="Позначити">${PICK_SVG}</span>`;
 function drawPickBtn(){
   const b = $('#fPick'); if(!b) return;
   const live = new Set(liveSkus().map(x => x.id));
@@ -8981,7 +8981,7 @@ function toast(m,ms,warn){ const t=$('#toast'); t.textContent=m; t.className='to
 
 /* events */
 document.addEventListener('click', e=>{
-  const t = e.target.closest('[data-pick],[data-pickclr],[data-delsku],button,a,[data-open],[data-oview]'); if(!t) return;
+  const t = e.target.closest('[data-skupick],[data-pickclr],[data-delsku],button,a,[data-open],[data-oview]'); if(!t) return;
   const d = t.dataset;
   if(d.tab){ if($('#sheet').classList.contains('open')) closeSheet(); tab=d.tab; render(); window.scrollTo(0,0); return; }
   if(d.jf){ jFilter=d.jf; viewJournal(); return; }
@@ -9003,7 +9003,7 @@ document.addEventListener('click', e=>{
   if(d.cback!==undefined){ const x=draftComp[+d.cback]; x.manual=false; if(!fiberList().some(f=>f[0]===x.f)) x.f=''; drawComp(); return; }
   if(d.crm!==undefined){ draftComp.splice(+d.crm,1); drawComp(); return; }
   if(d.delyes){ doDeleteSku(d.delyes); return; }
-  if(d.pick){ e.preventDefault(); e.stopPropagation(); togglePick(d.pick, t); return; }
+  if(d.skupick){ e.preventDefault(); e.stopPropagation(); togglePick(d.skupick, t); return; }
   if('pickclr' in d){ e.preventDefault(); e.stopPropagation(); PICK.clear(); pickSave(); catF.pick = false; viewCatalog(); return; }
   if(d.delsku){ e.preventDefault(); e.stopPropagation(); deleteSku(t); return; }
   if(d.open){ e.preventDefault(); openSku(d.open); return; }
