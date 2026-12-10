@@ -870,6 +870,14 @@ nav.tabs .tabbtn[aria-current="true"] svg,nav.tabs [data-tab][aria-current="true
 .ofx{display:flex;gap:6px;margin:0 0 8px;align-items:stretch}
 .ofx #oNo{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:5px 8px;font-size:12px;color:var(--ink)}
 .ofx #oNo.on{border-color:var(--gold);background:var(--indigo-soft);font-weight:600}
+.ofx #oNo{flex:0 0 130px}
+.obcd{color:var(--muted);font-size:12px}
+@media (max-width:600px){
+  .ofx{flex-wrap:wrap}
+  .ofx #oClBtn,.ofx #oBcBtn{flex:1 1 calc(50% - 3px);order:1}
+  .ofx #oNo{flex:1 1 0;order:2}
+  .ofx .opl{order:3}
+}
 /* заявки: дати, клієнт, №, прайс і етапи стоять під шапкою, список гортається */
 .otop{position:sticky;top:var(--hdrH,0px);z-index:4;background:var(--bg);margin:0 -16px 8px;padding:8px 16px 1px;box-shadow:0 1px 0 var(--line)}
 .ofx select{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:5px 6px;font-size:12px;color:var(--ink)}
@@ -1454,6 +1462,11 @@ const PHRASES = {
     'Каталог':'Catalogo',
     'Кашемір':'Cashmere',
     'Клієнт':'Cliente',
+    'Усі штрихкоди':'Tutti i codici',
+    'Жодного штрихкоду':'Nessun codice',
+    'Штрихкоди':'Codici a barre',
+    'Штрихкод, бренд, артикул':'Codice, marchio, articolo',
+    'Знайти штрихкод':'Cerca codice',
     'Головний бухгалтер CRM+store':'Capo contabile CRM+store',
     'Заявка з інтернет-магазину':'Ordine dal negozio online',
     'Спершу виконайте в Supabase SQL 35':'Prima esegui in Supabase lo SQL 35',
@@ -2499,6 +2512,11 @@ const PHRASES = {
     'Каталог':'Catalogue',
     'Кашемір':'Cashmere',
     'Клієнт':'Customer',
+    'Усі штрихкоди':'All barcodes',
+    'Жодного штрихкоду':'No barcodes',
+    'Штрихкоди':'Barcodes',
+    'Штрихкод, бренд, артикул':'Barcode, brand, article',
+    'Знайти штрихкод':'Find barcode',
     'Головний бухгалтер CRM+store':'Chief accountant CRM+store',
     'Заявка з інтернет-магазину':'Online shop order',
     'Спершу виконайте в Supabase SQL 35':'Run SQL 35 in Supabase first',
@@ -5626,6 +5644,77 @@ document.addEventListener('pointerdown', e => {
   oclClose();
 }, true);
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && OCL_OPEN) oclClose(); });
+/* Фільтр «Штрихкоди»: заявки, в яких є вибрані SKU. Як в Excel — кілька галочок,
+   пошук у списку (вносиш штрихкод — лишається він). null = усі. */
+let oBcSel = null, OBC_OPTS = [], OBC_OPEN = false;
+const oBcOn = k => !oBcSel || oBcSel.includes(k);
+const lineBc = li => String((skuById(li.sku) || {}).code || '').trim().toUpperCase();
+const inBc = o => !oBcSel || o.lines.some(li => oBcSel.includes(lineBc(li)));
+function obcPop(){
+  let p = $('#obcPop'); if(p) return p;
+  p = document.createElement('div'); p.id = 'obcPop'; p.className = 'cfpop'; p.hidden = true; document.body.appendChild(p);
+  const picked = () => new Set([...p.querySelectorAll('[data-obck]')].filter(i => i.checked).map(i => i.value));
+  p.addEventListener('change', e => { const t = e.target;
+    if(t.dataset.obcall !== undefined){ obcVisible().forEach(i => i.checked = t.checked); obcApply(picked()); }
+    else if(t.dataset.obck !== undefined) obcApply(picked()); });
+  p.addEventListener('input', e => { if(e.target.dataset.obcq === undefined) return;
+    const q = e.target.value.trim().toLowerCase(), d = q.replace(/\D/g, '').replace(/^0+/, '');
+    p.querySelectorAll('.cfo:not(.cfall)').forEach(l => { const tx = l.textContent.toLowerCase(), k = (l.querySelector('input') || {}).value || '';
+      // «42» або «dg42» знайде DG0000042
+      // цифри або «dg…» — шукаємо лише за штрихкодом (точний номер або частина коду); інакше — і за брендом/артикулом
+      const hit = !q || (/^(dg)?\d+$/.test(q) ? (String(codeNum(k)) === (d || '0') || k.toLowerCase().includes(q)) : tx.includes(q));
+      l.style.display = hit ? '' : 'none'; }); obcSyncAll(); });
+  p.addEventListener('keydown', e => {      // Enter у пошуку — лишити тільки знайдені
+    if(e.key !== 'Enter' || e.target.dataset.obcq === undefined) return;
+    e.preventDefault(); const q = e.target.value.trim().toLowerCase(), d = q.replace(/\D/g, '').replace(/^0+/, '');
+    let vis = obcVisible().map(i => i.value);
+    const exact = /^(dg)?\d+$/.test(q) ? vis.filter(k => String(codeNum(k)) === d) : [];
+    if(exact.length) vis = exact;            // «42» + Enter — саме DG0000042, а не 142, 420…
+    vis = new Set(vis); if(!vis.size) return;
+    p.querySelectorAll('[data-obck]').forEach(i => i.checked = vis.has(i.value)); obcApply(picked()); });
+  p.addEventListener('click', e => {
+    if(e.target.closest('[data-obcclr]')){ p.querySelectorAll('[data-obck]').forEach(i => i.checked = true); obcApply(picked()); }
+    else if(e.target.closest('[data-obcdone]')) obcClose(); });
+  return p;
+}
+const obcVisible = () => [...document.querySelectorAll('#obcPop .cfo:not(.cfall)')].filter(l => l.style.display !== 'none').map(l => l.querySelector('input'));
+function obcSyncAll(){
+  const a = document.querySelector('#obcPop [data-obcall]'); if(!a) return;
+  const vis = obcVisible(), all = vis.length > 0 && vis.every(i => i.checked);
+  a.checked = all; a.nextElementSibling.textContent = all ? 'Зняти всі' : 'Вибрати всі';
+}
+function obcApply(set){
+  const keys = OBC_OPTS.map(x => x[0]);
+  oBcSel = keys.every(k => set.has(k)) ? null : keys.filter(k => set.has(k));
+  obcSyncAll(); viewReserves();
+}
+function obcClose(){ OBC_OPEN = false; const p = $('#obcPop'); if(p) p.hidden = true; }
+function obcOpen(){
+  if(OBC_OPEN){ obcClose(); return; }
+  OBC_OPEN = true; if(OCL_OPEN) oclClose();
+  const p = obcPop();
+  p.innerHTML = `<input type="search" class="cfq" data-obcq placeholder="Штрихкод, бренд, артикул" aria-label="Знайти штрихкод" autocomplete="off" inputmode="text">`
+    + `<div class="cfl">${OBC_OPTS.length ? `<label class="cfo cfall"><input type="checkbox" data-obcall><span class="t"></span></label>`
+      + OBC_OPTS.map(([k,c]) => `<label class="cfo"><input type="checkbox" data-obck value="${esc(k)}" ${oBcOn(k)?'checked':''}><span class="t" data-notr><b class="num">${esc(k)}</b> <span class="obcd">${esc(c.d)}</span></span><small class="num">${c.n}</small></label>`).join('')
+      : '<p class="cfe">Нічого не знайдено</p>'}</div>`
+    + `<div class="cfa"><button type="button" class="btn ghost small" data-obcclr>Очистити</button><button type="button" class="btn small" data-obcdone>Готово</button></div>`;
+  p.hidden = false;
+  const b = $('#oBcBtn'), r = b ? b.getBoundingClientRect() : {left:12, bottom:120, width:320};
+  const w = Math.min(Math.max(340, r.width), window.innerWidth - 24);
+  p.style.width = w + 'px';
+  p.style.left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12)) + 'px';
+  p.style.top = (r.bottom + 6) + 'px';
+  p.style.maxHeight = Math.max(200, window.innerHeight - r.bottom - 24) + 'px';
+  obcSyncAll();
+  const q = p.querySelector('[data-obcq]'); if(q && !matchMedia('(pointer:coarse)').matches) q.focus();
+}
+document.addEventListener('click', e => { if(e.target.closest && e.target.closest('#oBcBtn')) obcOpen(); });
+document.addEventListener('pointerdown', e => {
+  if(!OBC_OPEN) return;
+  if(e.target.closest && (e.target.closest('#obcPop') || e.target.closest('#oBcBtn'))) return;
+  obcClose();
+}, true);
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && OBC_OPEN) obcClose(); });
 /* пошук за номером: «36» знайде 26/0000036, «26/00000» — за частиною повного номера */
 const inNo = o => { const q = oNo.trim(); if(!q) return true; const d = q.replace(/\D/g,'');
   return orderNo(o).includes(q) || (d && !q.includes('/') && String(o.no).includes(d.replace(/^0+/,'') || '0')); };
@@ -5646,12 +5735,21 @@ function viewReserves(){
   if(!showPl) oPl = '';
   const inPl = o => !oPl || (o.pl||'eu') === oPl;
   const clMap = new Map();
-  pre.filter(inPl).forEach(o => { const k = oClKey(o); if(!k) return; const c = clMap.get(k) || {name:String(o.client).trim(), n:0}; c.n++; clMap.set(k, c); });
+  pre.filter(o => inPl(o) && inBc(o)).forEach(o => { const k = oClKey(o); if(!k) return; const c = clMap.get(k) || {name:String(o.client).trim(), n:0}; c.n++; clMap.set(k, c); });
   (oClSel||[]).forEach(k => { if(!clMap.has(k)) clMap.set(k, {name:(S.reserves.find(o=>oClKey(o)===k)||{}).client||k, n:0}); });
   const clOpts = [...clMap.entries()].sort((a,b)=>a[1].name.localeCompare(b[1].name, undefined, {sensitivity:'base'}));
   OCL_OPTS = clOpts;
   const clLabel = !oClSel ? 'Усі клієнти' : !oClSel.length ? 'Жодного клієнта' : oClSel.length===1 ? esc((clMap.get(oClSel[0])||{name:oClSel[0]}).name) : `Клієнти: ${oClSel.length}`;
-  const base = pre.filter(o => inPl(o) && inNo(o) && oClOn(oClKey(o)));
+  /* варіанти штрихкодів — з заявок, що лишаються після решти фільтрів; кількість — заявок */
+  const bcMap = new Map();
+  pre.filter(o => inPl(o) && inNo(o) && oClOn(oClKey(o))).forEach(o => {
+    const seen = new Set();
+    o.lines.forEach(li => { const k = lineBc(li); if(!k || seen.has(k)) return; seen.add(k);
+      const x = skuById(li.sku) || {}; const c = bcMap.get(k) || {d:[x.maker, x.art, x.color].filter(Boolean).join(' '), n:0}; c.n++; bcMap.set(k, c); }); });
+  (oBcSel||[]).forEach(k => { if(!bcMap.has(k)) bcMap.set(k, {d:'', n:0}); });
+  OBC_OPTS = [...bcMap.entries()].sort((a,b) => (codeNum(a[0]) - codeNum(b[0])) || a[0].localeCompare(b[0]));
+  const bcLabel = !oBcSel ? 'Усі штрихкоди' : !oBcSel.length ? 'Жодного штрихкоду' : oBcSel.length===1 ? esc(oBcSel[0]) : `Штрихкоди: ${oBcSel.length}`;
+  const base = pre.filter(o => inPl(o) && inNo(o) && oClOn(oClKey(o)) && inBc(o));
   const ALL_GROUPS = [['all','Усі'],['res','Створені'],['pick','Збірка'],['wait','Чекає оплати'],['ready','До відправки'],['unpaid','Не оплачені'],['done','Оплачені'],['sample','Пробники'],['cancel','Анульовані']];
   // На телефоні дев'ять фільтрів займають пів екрана. Лишаємо два робочі;
   // активний показуємо завжди, навіть якщо його обрали з комп'ютера.
@@ -5680,6 +5778,7 @@ function viewReserves(){
     <div class="ofx">
       ${showCl?`<button type="button" id="oClBtn" class="oclb ${oClSel?'on':''}" aria-haspopup="true" aria-label="Клієнт"><span class="t" ${oClSel&&oClSel.length===1?'data-notr':''}>${clLabel}</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`:''}
       <input id="oNo" type="search" inputmode="numeric" autocomplete="off" placeholder="№ заявки" aria-label="Номер заявки" value="${esc(oNo)}" class="${oNo.trim()?'on':''}">
+      <button type="button" id="oBcBtn" class="oclb obcb ${oBcSel?'on':''}" aria-haspopup="true" aria-label="Штрихкоди"><span class="t" ${oBcSel&&oBcSel.length===1?'data-notr':''}>${bcLabel}</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
       ${showPl?`<div class="opl" role="group" aria-label="Прайс">${[['','Усі'],['eu','EU'],['ua','UA']].map(([k,n])=>`<button type="button" class="${k===oPl?'on':''} ${k}" data-opl="${k}" aria-pressed="${k===oPl}">${n}</button>`).join('')}</div>`:''}
     </div>
     <div class="ofilt">${groups.map(([k,n])=>`<button class="hf ${k===oFilter?'on':''}" data-of="${k}"><span class="ofl">${n}</span><span class="ofc num">${cnt(k)}</span></button>`).join('')}</div>
