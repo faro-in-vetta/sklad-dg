@@ -1682,7 +1682,7 @@ const PHRASES = {
     '••• → Налаштування → Налаштування вмісту → Камера → Дозволити':'••• → Impostazioni → Impostazioni contenuti → Fotocamera → Consenti',
     'Потім натисніть «Увімкнути камеру».':'Poi tocca «Attiva la fotocamera».',
     'Якщо не допомогло — відкрийте':'Se non funziona, apri',
-    'sklad.faroinvetta.com у Safari':'sklad.faroinvetta.com in Safari',
+    'sklad.dgfilati.com у Safari':'sklad.dgfilati.com in Safari',
     'там камера працює напевно.':'lì la fotocamera funziona di sicuro.',
     'Safari на iPhone: натисніть':'Safari su iPhone: tocca',
     '«АА» ліворуч від адреси → Налаштування веб-сайту → Камера → Дозволити':'«AA» a sinistra dell\'indirizzo → Impostazioni sito web → Fotocamera → Consenti',
@@ -2732,7 +2732,7 @@ const PHRASES = {
     '••• → Налаштування → Налаштування вмісту → Камера → Дозволити':'••• → Settings → Content Settings → Camera → Allow',
     'Потім натисніть «Увімкнути камеру».':'Then tap “Turn the camera on”.',
     'Якщо не допомогло — відкрийте':'If that did not help, open',
-    'sklad.faroinvetta.com у Safari':'sklad.faroinvetta.com in Safari',
+    'sklad.dgfilati.com у Safari':'sklad.dgfilati.com in Safari',
     'там камера працює напевно.':'the camera definitely works there.',
     'Safari на iPhone: натисніть':'Safari on iPhone: tap',
     '«АА» ліворуч від адреси → Налаштування веб-сайту → Камера → Дозволити':'“AA” to the left of the address → Website Settings → Camera → Allow',
@@ -4797,6 +4797,8 @@ function showAuth() {
 }
 
 /* Логін перетворюється на службову адресу <логін>@sklad.faroinvetta.com.
+   НЕ МІНЯТИ, навіть коли сайт переїхав на sklad.dgfilati.com (18.12.2026): під цими адресами
+   зареєстровані всі акаунти в базі — зміна зламає вхід усім працівникам.
    Пошта ніде не використовується — листи на неї не йдуть. */
 const LOGIN_DOMAIN = 'sklad.faroinvetta.com';
 const mailOf = v => v.includes('@') ? v : v + '@' + LOGIN_DOMAIN;
@@ -6963,7 +6965,7 @@ function credsCard(target, login, pass){
 
 async function copyCreds(v){
   const [login, pass] = String(v).split('|');
-  const text = 'Склад Diamant Group Filati\nhttps://sklad.faroinvetta.com/app/\nЛогін: ' + login + '\nПароль: ' + pass;
+  const text = 'Склад Diamant Group Filati\nhttps://sklad.dgfilati.com/app/\nЛогін: ' + login + '\nПароль: ' + pass;
   try{ await navigator.clipboard.writeText(text); toast('Скопійовано'); }
   catch(e){ toast('Не вдалося скопіювати'); }
 }
@@ -8887,7 +8889,7 @@ function camHelp(){
     return 'Chrome на iPhone: <b>Налаштування iPhone → Chrome → Камера</b> має бути увімкнена. '
       + 'Далі в Chrome: <b>••• → Налаштування → Налаштування вмісту → Камера → Дозволити</b>. '
       + 'Потім натисніть «Увімкнути камеру».<br>'
-      + 'Якщо не допомогло — відкрийте <b>sklad.faroinvetta.com у Safari</b>: там камера працює напевно.';
+      + 'Якщо не допомогло — відкрийте <b>sklad.dgfilati.com у Safari</b>: там камера працює напевно.';
   }
   if(ios){
     return 'Safari на iPhone: натисніть <b>«АА» ліворуч від адреси → Налаштування веб-сайту → Камера → Дозволити</b>, '
