@@ -5467,10 +5467,11 @@ const FILE_TAG = {pdf:'PDF', doc:'DOC', xls:'XLS', img:'JPG'};
 function chatThreadHtml(c){
   if(!c) return `<div class="chempty">${CHAT_DEMO.length ? 'Оберіть розмову ліворуч' : 'Тут з’являться повідомлення клієнтів інтернет-магазину'}</div>`;
   let day = '';
-  const msgs = c.msgs.map(m => {
+  const msgs = c.msgs.map((m, i) => {
+    if(!m.t && !m.file) return '';
     const dd = fmtDate(m.at); let sep = '';
     if(dd !== day){ day = dd; sep = `<div class="chday">${esc(dd)}</div>`; }
-    const file = m.file ? `<a class="mfile" href="#" data-chfile title="Завантажити"><span class="fi ${m.file.k}">${FILE_TAG[m.file.k]||'FILE'}</span><span class="fn"><b>${esc(m.file.n)}</b><span>${esc(m.file.sz)}</span></span>${CH_SVG.dl}</a>` : '';
+    const file = m.file ? `<a class="mfile" href="#" data-chfile="${i}" title="Завантажити"><span class="fi ${m.file.k}">${FILE_TAG[m.file.k]||'FILE'}</span><span class="fn"><b>${esc(m.file.n)}</b><span>${esc(m.file.sz)}</span></span>${CH_SVG.dl}</a>` : '';
     return sep + `<div class="msg ${m.me ? 'out' : 'in'}" data-notr><span class="au">${m.me ? 'DG Filati' : esc(c.name)}</span>${file}${m.t ? esc(m.t) : ''}<span class="tm">${new Date(m.at).toLocaleTimeString('uk-UA', {hour:'2-digit', minute:'2-digit'})}</span></div>`;
   }).join('');
   return `<div class="chr-h"><button class="chback" data-chback aria-label="Назад">${CH_SVG.back}</button>
@@ -5481,6 +5482,7 @@ function chatThreadHtml(c){
     <div class="chin"><button class="chbtn" data-chatt aria-label="Надіслати документ" title="Надіслати документ">${CH_SVG.clip}</button>
       <textarea id="chText" rows="1" placeholder="Повідомлення від DG Filati…"></textarea>
       <button class="chbtn send" data-chsend aria-label="Надіслати">${CH_SVG.send}</button>
+      <input type="file" id="chFile" hidden accept=".pdf,.doc,.docx,.xls,.xlsx,image/jpeg,image/png,image/webp,image/heic">
       <div class="chatt" id="chAtt" hidden>
         <button data-chpick="pc">${CH_SVG.pc}Файл з комп'ютера (PDF, Word, Excel, фото)</button>
         ${c.order ? `<button data-chpick="inv">${CH_SVG.ord}Замовлення № ${esc(c.order)} (Word)</button>` : ''}
@@ -5493,11 +5495,11 @@ function viewChat(){
   const cur = CHAT_DEMO.find(c => c.id === CHAT_SEL);
   $('#view').innerHTML = `<div class="chat${cur ? ' open' : ''}" id="chatBox">
     <div class="chl"><div class="chl-h"><input id="chQ" type="search" placeholder="Пошук клієнта" value="${esc(CHAT_Q)}"></div>
-      <div class="chl-list">${!CHAT_DEMO.length ? `<div class="chsys" style="padding:24px 16px">Розмов поки немає. Чат підключиться після запуску нового проєкту інтернет-магазину.</div>` : ''}${list.map(c => { const l = chatLast(c);
+      <div class="chl-list">${chatListTop()}${list.map(c => { const l = chatLast(c);
         return `<button class="chi${c.id === CHAT_SEL ? ' on' : ''}" data-chat="${c.id}"><span class="chav" style="background:${c.color}">${esc(chatInit(c.name))}</span>
           <span class="chi-m"><span class="chi-t"><b data-notr>${esc(c.name)}</b><time>${esc(chatTime(l.at))}</time></span>
           <span class="chi-s"><span data-notr>${l.me ? 'DG Filati: ' : ''}${l.file ? '📎 ' + esc(l.file.n) : esc(l.t)}</span>${c.unread ? `<i>${c.unread}</i>` : ''}</span></span></button>`; }).join('')}</div>
-      <div class="chl-f">Повідомлення зберігаються 3 місяці. Розмова без активності понад місяць закривається.</div></div>
+      <div class="chl-f">Повідомлення зберігаються 3 місяці. Розмова без активності понад місяць закривається.${CH_STATE === 'on' ? ` <button type="button" data-chlogout style="border:0;background:none;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit">Вийти з чату</button>` : ''}</div></div>
     <div class="chr">${chatThreadHtml(cur)}</div></div>`;
   chatFit();
   const m = $('#chMsgs'); if(m) m.scrollTop = m.scrollHeight;
@@ -5512,17 +5514,155 @@ addEventListener('resize', () => { if(tab === 'chat') chatFit(); });
 document.addEventListener('click', e => {
   if(tab !== 'chat' || !e.target.closest) return;
   const c = e.target.closest('[data-chat]');
-  if(c){ CHAT_SEL = c.dataset.chat; const x = CHAT_DEMO.find(k => k.id === CHAT_SEL); if(x) x.unread = 0; drawChatBadge(); viewChat(); return; }
+  if(c){ chatSelect(c.dataset.chat); return; }
+  if(e.target.closest('[data-chlogin]')){ chatLogin(); return; }
+  if(e.target.closest('[data-chlogout]')){ chatLogout(); return; }
   if(e.target.closest('[data-chback]')){ CHAT_SEL = ''; viewChat(); return; }
   if(e.target.closest('[data-chatt]')){ const a = $('#chAtt'); if(a) a.hidden = !a.hidden; return; }
-  if(e.target.closest('[data-chpick]') || e.target.closest('[data-chfile]') || e.target.closest('[data-oview-demo]')){ e.preventDefault(); const a = $('#chAtt'); if(a) a.hidden = true; toast('Запрацює після запуску інтернет-магазину'); return; }
-  if(e.target.closest('[data-chsend]')){
-    const ta = $('#chText'), x = CHAT_DEMO.find(k => k.id === CHAT_SEL);
-    if(ta && x && ta.value.trim()){ x.msgs.push({at:new Date().toISOString(), me:1, t:ta.value.trim()}); viewChat(); }
+  const pk = e.target.closest('[data-chpick]');
+  if(pk){ const a = $('#chAtt'); if(a) a.hidden = true;
+    if(pk.dataset.chpick === 'pc'){ const f = $('#chFile'); if(f){ f.value = ''; f.click(); } }
+    else toast('Поки що надішліть цей документ файлом з комп’ютера', 2500);
     return; }
+  const fl = e.target.closest('[data-chfile]'); if(fl){ e.preventDefault(); chatOpenFile(+fl.dataset.chfile); return; }
+  if(e.target.closest('[data-oview-demo]')){ e.preventDefault(); toast('Заявку відкрийте у вкладці «Заявки магазин»', 2500); return; }
+  if(e.target.closest('[data-chsend]')){ chatSend(); return; }
   const a = $('#chAtt'); if(a && !a.hidden && !e.target.closest('#chAtt')) a.hidden = true;
 });
 document.addEventListener('input', e => { if(e.target && e.target.id === 'chQ'){ CHAT_Q = e.target.value; const pos = e.target.selectionStart; viewChat(); const q = $('#chQ'); if(q){ q.focus(); q.setSelectionRange(pos, pos); } } });
+/* ---------- чат: підключення до бази магазину (dg-shop) ----------
+   Окремий вхід оператора магазину (акаунт із таблиці staff у dg-shop), сесія — у цьому браузері.
+   Клієнти пишуть із кабінету shop.dgfilati.com, відповідь іде від «DG Filati». */
+const SHOP_SB_URL = 'https://htbphlhaumuptooejtvj.supabase.co', SHOP_SB_KEY = 'sb_publishable_QNif0LdXwA6E3-ZGnfU-TA_Y6-Hs2_n';
+let CH_EM = '', SHOPDB = null, CH_UID = null, CH_STATE = 'off', CH_ERR = '', CH_CHAN = null;   // off | login | wait | on
+const CH_COLORS = ['#8B5E3C','#2F5DA8','#1E8C4E','#9B3B6B','#B68C5A','#4A6B7A','#7A4A9B','#A0522D'];
+const chColor = id => { let h = 0; for(const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return CH_COLORS[h % CH_COLORS.length]; };
+const chKind = (t, n) => /pdf/i.test(t || n) ? 'pdf' : /word|\.docx?$/i.test(t || n) ? 'doc' : /sheet|excel|\.xlsx?$/i.test(t || n) ? 'xls' : 'img';
+const chSize = b => !b ? '' : b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' КБ' : (b / 1048576).toFixed(1).replace('.', ',') + ' МБ';
+const chMsg = m => ({id:m.id, at:m.created_at, me:m.from_staff ? 1 : 0, t:m.body || '',
+  file:m.file_path ? {n:m.file_name || 'файл', k:chKind(m.file_type, m.file_name), sz:chSize(m.file_size), path:m.file_path} : null});
+function chatDb(){
+  if(!SHOPDB && window.supabase) SHOPDB = window.supabase.createClient(SHOP_SB_URL, SHOP_SB_KEY,
+    {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:false, storageKey:'dg-shop-staff'}});
+  return SHOPDB;
+}
+async function chatStart(){
+  if(CH_STATE === 'wait' || CH_STATE === 'on') return;
+  const db = chatDb(); if(!db) return;
+  CH_STATE = 'wait';
+  const {data} = await db.auth.getSession();
+  const u = data && data.session && data.session.user;
+  if(!u){ CH_STATE = 'login'; if(tab === 'chat') viewChat(); return; }
+  const {data:st} = await db.from('staff').select('user_id').eq('user_id', u.id).maybeSingle();
+  if(!st){ CH_STATE = 'login'; CH_ERR = 'Цей акаунт не є оператором магазину.'; await db.auth.signOut(); if(tab === 'chat') viewChat(); return; }
+  CH_UID = u.id; CH_STATE = 'on'; CH_ERR = '';
+  await chatLoadThreads();
+  if(!CH_CHAN) CH_CHAN = db.channel('crm-chat')
+    .on('postgres_changes', {event:'*', schema:'public', table:'threads'}, () => chatLoadThreads())
+    .on('postgres_changes', {event:'INSERT', schema:'public', table:'messages'}, p => chatOnMsg(p.new))
+    .subscribe();
+}
+async function chatLoadThreads(){
+  const db = chatDb(); if(CH_STATE !== 'on') return;
+  const {data, error} = await db.from('threads')
+    .select('id,order_no,last_at,last_text,last_staff,unread_staff,customers(name,company,country,email)')
+    .order('last_at', {ascending:false}).limit(300);
+  if(error){ CH_ERR = error.message; return; }
+  const old = new Map(CHAT_DEMO.map(c => [c.id, c]));
+  CHAT_DEMO.length = 0;
+  (data || []).forEach(t => { const cu = t.customers || {}, o = old.get(t.id);
+    CHAT_DEMO.push({id:t.id, name:cu.name || cu.email || 'Клієнт', company:cu.company || '', country:cu.country || '', email:cu.email || '',
+      order:t.order_no || '', unread:t.id === CHAT_SEL && tab === 'chat' ? 0 : (t.unread_staff || 0), color:chColor(t.id),
+      loaded:o && o.loaded, msgs:o && o.loaded ? o.msgs : [{at:t.last_at, me:t.last_staff ? 1 : 0, t:t.last_text || ''}]}); });
+  drawChatBadge();
+  if(tab === 'chat') chatRedraw();
+}
+async function chatLoadMsgs(id){
+  const db = chatDb(); const c = CHAT_DEMO.find(k => k.id === id); if(!c) return;
+  const {data} = await db.from('messages').select('*').eq('thread_id', id).order('created_at').limit(1000);
+  c.msgs = (data || []).map(chMsg); if(!c.msgs.length) c.msgs = [{at:new Date().toISOString(), me:0, t:''}];
+  c.loaded = true;
+  if(tab === 'chat' && CHAT_SEL === id) chatRedraw();
+}
+function chatOnMsg(m){
+  const c = CHAT_DEMO.find(k => k.id === m.thread_id);
+  if(c && c.loaded && !c.msgs.some(x => x.id === m.id)){
+    c.msgs.push(chMsg(m));
+    if(tab === 'chat' && CHAT_SEL === c.id){ if(!m.from_staff) chatDb().rpc('chat_read', {p_thread:c.id}); chatRedraw(); }
+  }
+}
+async function chatSelect(id){
+  CHAT_SEL = id; const c = CHAT_DEMO.find(k => k.id === id);
+  if(c){ c.unread = 0; drawChatBadge(); }
+  viewChat();
+  if(c){ chatDb().rpc('chat_read', {p_thread:id}); if(!c.loaded) await chatLoadMsgs(id); }
+}
+/* перемальовуємо, не гублячи набраний текст */
+function chatRedraw(){
+  const ta = $('#chText'), v = ta ? ta.value : '', f = ta && document.activeElement === ta;
+  viewChat();
+  const t2 = $('#chText'); if(t2 && v){ t2.value = v; } if(t2 && f) t2.focus();
+}
+async function chatSend(){
+  const ta = $('#chText'), c = CHAT_DEMO.find(k => k.id === CHAT_SEL);
+  if(!ta || !c || !ta.value.trim() || CH_STATE !== 'on') return;
+  const body = ta.value.trim().slice(0, 4000); ta.value = '';
+  const {error} = await chatDb().from('messages').insert({thread_id:c.id, from_staff:true, author:CH_UID, body});
+  if(error){ ta.value = body; toast('Не надіслано: ' + error.message, 3000, true); return; }
+  if(!c.loaded) await chatLoadMsgs(c.id);
+}
+async function chatSendFile(file){
+  const c = CHAT_DEMO.find(k => k.id === CHAT_SEL); if(!file || !c || CH_STATE !== 'on') return;
+  if(file.size > 20 * 1048576){ toast('Файл більший за 20 МБ', 2500, true); return; }
+  const safe = file.name.replace(/[^\w.\-]+/g, '_').slice(-80);
+  const path = c.id + '/' + (crypto.randomUUID ? crypto.randomUUID() : Date.now()) + '-' + safe;
+  toast('Надсилаю файл…');
+  const db = chatDb();
+  const up = await db.storage.from('chat-files').upload(path, file, {contentType:file.type || undefined});
+  if(up.error){ toast('Файл не надіслано: ' + up.error.message, 3500, true); return; }
+  const {error} = await db.from('messages').insert({thread_id:c.id, from_staff:true, author:CH_UID,
+    file_path:path, file_name:file.name.slice(0, 200), file_size:file.size, file_type:file.type || null});
+  if(error){ toast('Файл не надіслано: ' + error.message, 3500, true); return; }
+  if(!c.loaded) await chatLoadMsgs(c.id);
+}
+async function chatOpenFile(i){
+  const c = CHAT_DEMO.find(k => k.id === CHAT_SEL), m = c && c.msgs[i];
+  if(!m || !m.file || !m.file.path) return;
+  const w = window.open('', '_blank');
+  const {data, error} = await chatDb().storage.from('chat-files').createSignedUrl(m.file.path, 3600, {download:m.file.n});
+  if(error || !data){ if(w) w.close(); toast('Файл недоступний', 2500, true); return; }
+  if(w) w.location = data.signedUrl; else location.href = data.signedUrl;
+}
+async function chatLogin(){
+  const em = ($('#chEm') || {}).value || '', pw = ($('#chPw') || {}).value || ''; CH_EM = em;
+  if(!em.trim() || !pw){ CH_ERR = 'Вкажіть email і пароль оператора магазину.'; viewChat(); return; }
+  const {error} = await chatDb().auth.signInWithPassword({email:em.trim(), password:pw});
+  if(error){ CH_ERR = /invalid/i.test(error.message) ? 'Невірний email або пароль.' : error.message; viewChat(); return; }
+  CH_STATE = 'off'; CH_ERR = ''; await chatStart();
+}
+async function chatLogout(){
+  if(CH_CHAN){ chatDb().removeChannel(CH_CHAN); CH_CHAN = null; }
+  await chatDb().auth.signOut(); CH_STATE = 'login'; CH_UID = null; CHAT_DEMO.length = 0; CHAT_SEL = ''; drawChatBadge(); viewChat();
+}
+function chatListTop(){
+  if(CH_STATE === 'login') return `<div class="chlogin" style="padding:16px">
+      <p class="hint" style="margin:0 0 10px">Увійдіть акаунтом оператора інтернет-магазину (DG Filati). Вхід запам'ятовується в цьому браузері.</p>
+      <label class="f">Email<input id="chEm" type="email" autocomplete="username" value="${esc(CH_EM)}"></label>
+      <label class="f">Пароль<input id="chPw" type="password" autocomplete="current-password"></label>
+      ${CH_ERR ? `<p class="neg" style="margin:6px 0">${esc(CH_ERR)}</p>` : ''}
+      <button class="btn" data-chlogin style="width:100%;margin-top:8px">Увійти в чат магазину</button></div>`;
+  if(CH_STATE !== 'on') return `<div class="chsys" style="padding:24px 16px">Підключаємо чат…</div>`;
+  if(!CHAT_DEMO.length) return `<div class="chsys" style="padding:24px 16px">Розмов поки немає. Щойно клієнт напише з кабінету магазину, розмова з'явиться тут.</div>`;
+  return '';
+}
+/* запуск після входу в CRM (лише для тих, хто бачить чат) */
+setInterval(() => { if(ME && seesChat() && CH_STATE === 'off') chatStart(); }, 3000);
+document.addEventListener('keydown', e => {
+  if(tab !== 'chat') return;
+  if(e.key === 'Enter' && e.target && e.target.id === 'chPw'){ e.preventDefault(); chatLogin(); }
+  if(e.key === 'Enter' && !e.shiftKey && e.target && e.target.id === 'chText'){ e.preventDefault(); chatSend(); }
+});
+document.addEventListener('change', e => { if(e.target && e.target.id === 'chFile' && e.target.files && e.target.files[0]) chatSendFile(e.target.files[0]); });
 
 /* ---------- заявки (кілька позицій) ---------- */
 function skuIdHtml(x, extra, bc){
