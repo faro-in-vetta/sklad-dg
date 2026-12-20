@@ -5588,14 +5588,16 @@ function chatOnMsg(m){
   const c = CHAT_DEMO.find(k => k.id === m.thread_id);
   if(c && c.loaded && !c.msgs.some(x => x.id === m.id)){
     c.msgs.push(chMsg(m));
-    if(tab === 'chat' && CHAT_SEL === c.id){ if(!m.from_staff) chatDb().rpc('chat_read', {p_thread:c.id}); chatRedraw(); }
+    if(tab === 'chat' && CHAT_SEL === c.id){ if(!m.from_staff) chatMarkRead(c.id); chatRedraw(); }
   }
 }
+/* supabase-js виконує запит лише коли на нього чекають (await/then) — без цього «прочитано» не записувалось */
+async function chatMarkRead(id){ try{ const {error} = await chatDb().rpc('chat_read', {p_thread:id}); if(error) console.warn('chat_read', error.message); }catch(_){} }
 async function chatSelect(id){
   CHAT_SEL = id; const c = CHAT_DEMO.find(k => k.id === id);
   if(c){ c.unread = 0; drawChatBadge(); }
   viewChat();
-  if(c){ chatDb().rpc('chat_read', {p_thread:id}); if(!c.loaded) await chatLoadMsgs(id); }
+  if(c){ chatMarkRead(id); if(!c.loaded) await chatLoadMsgs(id); }
 }
 /* перемальовуємо, не гублячи набраний текст */
 function chatRedraw(){
