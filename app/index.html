@@ -1082,7 +1082,7 @@ body.locked > header, body.locked > main, body.locked > nav{filter:blur(3px);poi
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="nl" data-i18n="nav.catalog">Склад<br>залишки</span></button>
   <button data-tab="reserves">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span class="nl" data-i18n="nav.orders">Заявки<br>менеджерів</span></button>
-  <button data-tab="shopres">
+  <button data-tab="shopres" style="position:relative"><i class="nbadge" id="shopBadge" hidden></i>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 4h2l2.2 10.5h10.6L20 7H6.3"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg><span class="nl" data-i18n="nav.shop">Заявки<br>магазин</span></button>
   <button data-tab="debt">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18v12H3zM3 11h18"/><circle cx="8" cy="15" r="1.4"/></svg><span data-i18n="nav.debt">Дебіторка</span></button>
@@ -5453,6 +5453,7 @@ const chatUnread = () => CHAT_DEMO.reduce((t, c) => t + (c.unread || 0), 0);
 function drawChatBadge(){
   const b = $('#chatBadge'); if(!b) return;
   const n = chatUnread(); b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n);
+  const sb = $('#shopBadge'); if(sb){ sb.hidden = !n; sb.textContent = b.textContent; }
 }
 const CH_SVG = {
   back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -5476,7 +5477,7 @@ function chatThreadHtml(c){
   }).join('');
   return `<div class="chr-h"><button class="chback" data-chback aria-label="Назад">${CH_SVG.back}</button>
       <span class="chav" style="background:${c.color}">${esc(chatInit(c.name))}</span>
-      <span class="chwho"><b data-notr>${esc(c.name)}</b><span data-notr>${esc([c.company, c.country, c.email].filter(Boolean).join(' · '))}</span></span>
+      <span class="chwho"><b data-notr>${esc(c.name)} <button type="button" data-chren title="Перейменувати клієнта (бачите лише ви)" style="border:0;background:none;cursor:pointer;color:var(--muted);font-size:14px;padding:0 4px">✎</button></b><span data-notr>${esc([c.company, c.country, c.email].filter(Boolean).join(' · '))}</span></span>
       ${c.order ? `<button class="chord" data-oview-demo>Заявка № ${esc(c.order)}</button>` : ''}</div>
     <div class="chmsgs" id="chMsgs"><div class="chsys">Розмова з клієнтом інтернет-магазину. Повідомлення зберігаються 3 місяці.</div>${msgs}</div>
     <div class="chin"><button class="chbtn" data-chatt aria-label="Надіслати документ" title="Надіслати документ">${CH_SVG.clip}</button>
@@ -5517,6 +5518,7 @@ document.addEventListener('click', e => {
   if(c){ chatSelect(c.dataset.chat); return; }
   if(e.target.closest('[data-chlogin]')){ chatLogin(); return; }
   if(e.target.closest('[data-chlogout]')){ chatLogout(); return; }
+  if(e.target.closest('[data-chren]')){ chatRenameOpen(); return; }
   if(e.target.closest('[data-chback]')){ CHAT_SEL = ''; viewChat(); return; }
   if(e.target.closest('[data-chatt]')){ const a = $('#chAtt'); if(a) a.hidden = !a.hidden; return; }
   const pk = e.target.closest('[data-chpick]');
@@ -5568,10 +5570,12 @@ async function chatLoadThreads(){
     .select('id,order_no,last_at,last_text,last_staff,unread_staff,customers(name,company,country,email)')
     .order('last_at', {ascending:false}).limit(300);
   if(error){ CH_ERR = error.message; return; }
+  const nm = new Map(); try{ const r = await db.from('chat_names').select('thread_id,name'); (r.data || []).forEach(x => nm.set(x.thread_id, x.name)); }catch(_){}
+  (data || []).forEach(t => { t.staff_name = nm.get(t.id) || ''; });
   const old = new Map(CHAT_DEMO.map(c => [c.id, c]));
   CHAT_DEMO.length = 0;
   (data || []).forEach(t => { const cu = t.customers || {}, o = old.get(t.id);
-    CHAT_DEMO.push({id:t.id, name:cu.name || cu.email || 'Клієнт', company:cu.company || '', country:cu.country || '', email:cu.email || '',
+    CHAT_DEMO.push({id:t.id, name:t.staff_name || cu.name || cu.email || 'Клієнт', alias:t.staff_name || '', real:cu.name || '', company:[t.staff_name ? cu.name : '', cu.company].filter(Boolean).join(' · '), country:cu.country || '', email:cu.email || '',
       order:t.order_no || '', unread:t.id === CHAT_SEL && tab === 'chat' ? 0 : (t.unread_staff || 0), color:chColor(t.id),
       loaded:o && o.loaded, msgs:o && o.loaded ? o.msgs : [{at:t.last_at, me:t.last_staff ? 1 : 0, t:t.last_text || ''}]}); });
   drawChatBadge();
@@ -5635,6 +5639,27 @@ async function chatOpenFile(i){
   if(error || !data){ if(w) w.close(); toast('Файл недоступний', 2500, true); return; }
   if(w) w.location = data.signedUrl; else location.href = data.signedUrl;
 }
+/* назва клієнта для менеджера (клієнт її не бачить): threads.staff_name у dg-shop */
+function chatRenameOpen(){
+  const c = CHAT_DEMO.find(k => k.id === CHAT_SEL); if(!c) return;
+  openSheet(`${head('Назва клієнта в чаті')}
+    <p class="hint" style="margin:0 0 10px">Як цей клієнт підписаний у вашому списку розмов. Клієнт цієї назви не бачить.${c.real ? ' Ім’я в магазині: <b data-notr>' + esc(c.real) + '</b>.' : ''}</p>
+    <label class="f">Назва<input id="chRenIn" maxlength="80" value="${esc(c.alias || c.name)}"></label>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-chrensave style="flex:1">Зберегти</button>
+      ${c.alias ? '<button class="btn ghost" data-chrenreset style="flex:1">Як у магазині</button>' : ''}</div>`, 'mini');
+  setTimeout(() => { const i = $('#chRenIn'); if(i){ i.focus(); i.select(); } }, 50);
+}
+async function chatRenameSave(name){
+  const {error} = await chatDb().rpc('chat_rename', {p_thread:CHAT_SEL, p_name:name});
+  if(error){ toast(/chat_rename/.test(error.message) ? 'Спершу виконайте в dg-shop SQL 08_chat_name' : 'Не збережено: ' + error.message, 3500, true); return; }
+  closeSheet(); await chatLoadThreads();
+}
+document.addEventListener('click', e => {
+  if(!e.target.closest) return;
+  if(e.target.closest('[data-chrensave]')){ chatRenameSave(($('#chRenIn') || {}).value || ''); }
+  else if(e.target.closest('[data-chrenreset]')){ chatRenameSave(''); }
+});
+document.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target && e.target.id === 'chRenIn'){ e.preventDefault(); chatRenameSave(e.target.value); } });
 async function chatLogin(){
   const em = ($('#chEm') || {}).value || '', pw = ($('#chPw') || {}).value || ''; CH_EM = em;
   if(!em.trim() || !pw){ CH_ERR = 'Вкажіть email і пароль оператора магазину.'; viewChat(); return; }
