@@ -949,6 +949,7 @@ nav.tabs .tabbtn svg,nav.tabs [data-tab] svg{padding:4px 9px}
 .ototl.big b{color:var(--gold-deep)}
 
 nav.tabs .nl{display:block;line-height:1.05;font-size:10px}
+@media (max-width:420px){nav.tabs.many9 button span{font-size:7.9px;letter-spacing:-.3px}nav.tabs.many9 .tabbtn svg,nav.tabs.many9 [data-tab] svg{padding:4px 5px}}
 nav.tabs button{padding-bottom:2px}
 @media (max-width:400px){nav.tabs{padding-left:2px;padding-right:2px}nav.tabs button span{font-size:9.4px;letter-spacing:-.25px}}
 
@@ -1077,7 +1078,9 @@ body.locked > header, body.locked > main, body.locked > nav{filter:blur(3px);poi
   <button data-tab="catalog" aria-current="true">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="nl" data-i18n="nav.catalog">Склад<br>залишки</span></button>
   <button data-tab="reserves">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span data-i18n="nav.orders">Заявки</span></button>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span class="nl" data-i18n="nav.orders">Заявки<br>менеджерів</span></button>
+  <button data-tab="shopres">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 4h2l2.2 10.5h10.6L20 7H6.3"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg><span class="nl" data-i18n="nav.shop">Заявки<br>магазин</span></button>
   <button data-tab="debt">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18v12H3zM3 11h18"/><circle cx="8" cy="15" r="1.4"/></svg><span data-i18n="nav.debt">Дебіторка</span></button>
   <button id="scanBtn" class="tabbtn" aria-current="false">
@@ -1127,7 +1130,7 @@ const I18N = {
     'auth.bad':'Невірний логін або пароль.', 'auth.need':'Вкажіть логін і пароль.',
     'auth.noprofile':'Профіль не знайдено, зверніться до адміністратора',
     'auth.off':'Доступ вимкнено',
-    'nav.catalog':'Склад<br>залишки', 'nav.orders':'Заявки', 'nav.debt':'Дебіторка',
+    'nav.catalog':'Склад<br>залишки', 'nav.orders':'Заявки<br>менеджерів', 'nav.shop':'Заявки<br>магазин', 'nav.debt':'Дебіторка',
     'nav.scan':'Сканер', 'nav.journal':'Історія', 'nav.stats':'Аналітика', 'nav.export':'Експорт',
     'set.title':'Доступ і дані', 'set.look':'Оформлення',
     'set.light':'Світла', 'set.dark':'Темна', 'set.device':'Вибір діє лише на цьому пристрої.',
@@ -1156,7 +1159,7 @@ const I18N = {
     'auth.bad':'Nome utente o password non validi.', 'auth.need':'Inserisci nome utente e password.',
     'auth.noprofile':"Profilo non trovato, contatta l'amministratore",
     'auth.off':'Accesso disattivato',
-    'nav.catalog':'Magazzino<br>giacenze', 'nav.orders':'Ordini', 'nav.debt':'Crediti',
+    'nav.catalog':'Magazzino<br>giacenze', 'nav.orders':'Ordini<br>commerciali', 'nav.shop':'Ordini<br>negozio', 'nav.debt':'Crediti',
     'nav.scan':'Scanner', 'nav.journal':'Storico', 'nav.stats':'Analisi', 'nav.export':'Esporta',
     'set.title':'Accessi e dati', 'set.look':'Aspetto',
     'set.light':'Chiaro', 'set.dark':'Scuro', 'set.device':'La scelta vale solo su questo dispositivo.',
@@ -1185,7 +1188,7 @@ const I18N = {
     'auth.bad':'Wrong username or password.', 'auth.need':'Enter your username and password.',
     'auth.noprofile':'Profile not found, please contact the administrator',
     'auth.off':'Access disabled',
-    'nav.catalog':'Stock<br>on hand', 'nav.orders':'Orders', 'nav.debt':'Receivables',
+    'nav.catalog':'Stock<br>on hand', 'nav.orders':'Manager<br>orders', 'nav.shop':'Shop<br>orders', 'nav.debt':'Receivables',
     'nav.scan':'Scanner', 'nav.journal':'History', 'nav.stats':'Analytics', 'nav.export':'Export',
     'set.title':'Access and data', 'set.look':'Appearance',
     'set.light':'Light', 'set.dark':'Dark', 'set.device':'This choice applies to this device only.',
@@ -1465,6 +1468,7 @@ const PHRASES = {
     'Каталог':'Catalogo',
     'Кашемір':'Cashmere',
     'Клієнт':'Cliente',
+    'Заявок з інтернет-магазину поки немає.':'Ancora nessun ordine dal negozio online.',
     'Усі штрихкоди':'Tutti i codici',
     'Жодного штрихкоду':'Nessun codice',
     'Штрихкоди':'Codici a barre',
@@ -2515,6 +2519,7 @@ const PHRASES = {
     'Каталог':'Catalogue',
     'Кашемір':'Cashmere',
     'Клієнт':'Customer',
+    'Заявок з інтернет-магазину поки немає.':'No online shop orders yet.',
     'Усі штрихкоди':'All barcodes',
     'Жодного штрихкоду':'No barcodes',
     'Штрихкоди':'Barcodes',
@@ -5060,19 +5065,20 @@ function render(){
     if(t==='exportBtn') return !can('fin') || ecoLock();
     if(FIN_TABS.includes(t)) return !can('fin');
     if(t==='debt') return !seeSale();
+    if(t==='shopres') return !ME || !seesChat();   // заявки з інтернет-магазину: адмін і головбух CRM+store
     if(t==='chat') return !ME || !seesChat();   // до входу (демо-дані) не показуємо   // адмін і Головний бухгалтер CRM+store
     if(t==='scanBtn') return isClient();     // сканер — інструмент складу, не клієнта
     return false; };
   document.querySelectorAll('nav.tabs button').forEach(el=>{ el.style.display = hidden(el) ? 'none' : ''; });
-  if((FIN_TABS.includes(tab)&&!can('fin')) || (tab==='debt'&&!seeSale()) || (tab==='chat'&&!seesChat())) tab='catalog';
+  if((FIN_TABS.includes(tab)&&!can('fin')) || (tab==='debt'&&!seeSale()) || ((tab==='chat'||tab==='shopres')&&!seesChat())) tab='catalog';
   document.body.classList.toggle('onchat', tab==='chat');
-  { const nv = document.querySelector('nav.tabs'); if(nv) nv.classList.toggle('many', [...nv.querySelectorAll('button')].filter(b=>b.style.display!=='none').length >= 8); }
+  { const nv = document.querySelector('nav.tabs'); if(nv){ const nVis = [...nv.querySelectorAll('button')].filter(b=>b.style.display!=='none').length; nv.classList.toggle('many', nVis >= 7); nv.classList.toggle('many9', nVis >= 9); } }
   drawChatBadge();
   $('#searchBar').style.display = tab==='catalog' ? 'flex' : 'none';
   $('#catFilters').style.display = tab==='catalog' ? 'flex' : 'none';
   { const ex = $('#cfExport'); if(ex) ex.style.display = (isClient() || ecoLock()) ? 'none' : ''; }
   document.body.classList.toggle('oncat', tab==='catalog');
-  $('#orderBar').style.display = tab==='reserves' ? 'flex' : 'none';
+  $('#orderBar').style.display = (tab==='reserves' || tab==='shopres') ? 'flex' : 'none';
   $('#newOrderBtn').disabled = !(can('order')||can('smp'));
   $('#addBtn').disabled = !can('sku');
   drawPickBtn();
@@ -5082,7 +5088,7 @@ function render(){
   if(fs) fs.style.display = can('fin') ? '' : 'none';
   // хто зараз у базі — внутрішня кухня; клієнтові склад людей не показуємо
   drawOnlineBtn();
-  ({chat:viewChat, catalog:viewCatalog, reserves:viewReserves, debt:viewDebt, journal:viewJournal, stats:viewStats})[tab]();
+  ({chat:viewChat, catalog:viewCatalog, reserves:viewReserves, shopres:viewReserves, debt:viewDebt, journal:viewJournal, stats:viewStats})[tab]();
   drawSiteBtn();
   setTimeout(syncToBottom, 0);
 }
@@ -5732,7 +5738,9 @@ function viewReserves(){
   const oq=($('#oq')?.value||'').trim().toLowerCase();
   const inQ = o => !oq || [orderNo(o),o.client,o.comment,...o.lines.map(li=>{const x=skuById(li.sku)||{}; return [x.art,x.maker,x.color].join(' ');})].some(v=>String(v||'').toLowerCase().includes(oq));
   if(!can('fin')) oArch = false;   // архів бачать лише адмін і головбух
-  const pre = S.reserves.filter(o=>seesSite(siteOf(o))&&inP(o)&&inQ(o)&&isArch(o)===oArch);   // лише вибрані склади
+  const SHOPV = tab === 'shopres';   // вкладка «Заявки магазин»
+  const inSrc = o => SHOPV ? o.source === 'shop' : o.source !== 'shop';
+  const pre = S.reserves.filter(o=>inSrc(o)&&seesSite(siteOf(o))&&inP(o)&&inQ(o)&&isArch(o)===oArch);   // лише вибрані склади
   /* фільтри «Клієнт» і «EU / UA»: впливають і на список, і на лічильники етапів.
      У списку клієнтів — лише ті, що лишаються після інших умов (з кількістю). */
   const showCl = !isClient(), showPl = seeSale() && !isClient();
@@ -5764,7 +5772,7 @@ function viewReserves(){
   const groups = ALL_GROUPS.filter(([k]) => KEEP_KEYS.includes(k));
   const cnt = k => k==='all'?base.length:base.filter(o=>oStage(o)===k).length;
   const list = base.filter(o=>oFilter==='all'||oStage(o)===oFilter).sort((a,b)=>b.at.localeCompare(a.at));
-  const unpaid = S.reserves.filter(o=>oStage(o)==='unpaid');
+  const unpaid = S.reserves.filter(o=>inSrc(o)&&oStage(o)==='unpaid');
   const debt = unpaid.reduce((t,o)=>t+oOwed(o),0);
   const overdue = unpaid.filter(o=>o.due && o.due.slice(0,10)<todayStr()).length;
   $('#view').innerHTML = `
@@ -5788,12 +5796,12 @@ function viewReserves(){
     </div>
     <div class="ofilt">${groups.map(([k,n])=>`<button class="hf ${k===oFilter?'on':''}" data-of="${k}"><span class="ofl">${n}</span><span class="ofc num">${cnt(k)}</span></button>`).join('')}</div>
     </div>
-    ${!list.length?`<div class="empty">${oArch&&!pre.length?'В архіві поки порожньо.':'Заявок за цими умовами немає.'}</div>`
+    ${!list.length?`<div class="empty">${SHOPV&&!S.reserves.some(o=>o.source==='shop')?'Заявок з інтернет-магазину поки немає.':oArch&&!pre.length?'В архіві поки порожньо.':'Заявок за цими умовами немає.'}</div>`
       : !oArch ? list.map(orderCard).join('')
       : list.map((o,i)=>{ const h=monHead(o), prev=i?monHead(list[i-1]):''; const n=list.filter(x=>monHead(x)===h).length;
           return (h!==prev?`<div class="omon">${h} <span class="num">· ${n}</span></div>`:'') + orderCard(o); }).join('')}`;
   const ab = $('#archBtn'); if(ab){ ab.style.display = can('fin') ? '' : 'none'; ab.textContent = oArch ? '← До заявок' : 'Архів'; ab.classList.toggle('on', oArch); }
-  { const nb = $('#newOrderBtn'); if(nb) nb.style.display = oArch ? 'none' : ''; }   // в архіві — лише «← До заявок»
+  { const nb = $('#newOrderBtn'); if(nb) nb.style.display = (oArch || SHOPV) ? 'none' : ''; }   // в архіві — лише «← До заявок»
   oTopOffset();
 }
 function lineHtml(o, li, i){
