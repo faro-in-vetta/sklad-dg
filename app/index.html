@@ -4192,6 +4192,23 @@ async function hydrate(opts) {
         { kg:+r.kg||0, cones:+r.cones||0, inKg:+r.in_kg||0, inCones:+r.in_cones||0 }]));
     }catch(e){ console.warn('підсумки складу', e); }
   }
+  /* Головбух без «store» заявок інтернет-магазину не бачить (правила доступу),
+     але їхній товар зайнятий. Різницю між загальним резервом із сервера й видимим
+     додаємо до резерву, інакше «Вільно» було б завищене. */
+  S.resHidden = null;
+  if (!isClient() && !seesShop()) {
+    try{
+      const rv = await fetchAll('sku_reserved', { key: 'sku_id' });
+      const vis = {};
+      S.reserves.forEach(o => { if(o.status==='active') (o.lines||[]).forEach(li => {
+        const v = vis[li.sku] || (vis[li.sku] = {kg:0, cn:0}); v.kg += +li.kg || 0; v.cn += +li.cones || 0; }); });
+      const hid = {};
+      ((rv && rv.data) || []).forEach(r => { const v = vis[r.sku_id] || {kg:0, cn:0};
+        const hk = Math.round(Math.max(0, (+r.kg || 0) - v.kg) * 100) / 100, hc = Math.max(0, (+r.cones || 0) - v.cn);
+        if(hk > 0 || hc > 0) hid[r.sku_id] = {kg:hk, cn:hc}; });
+      S.resHidden = hid;
+    }catch(e){ console.warn('резерв магазину', e); }
+  }
 
   // знімок для diff
   (sk.data || []).forEach(r => remember('sku', r.id, skuRowDb(fromSku(r, (sc.data || []).filter(c => c.sku_id === r.id)))));
@@ -5045,6 +5062,7 @@ function levelIndex(){
   if(!(isClient() && S.stockAll)) S.ops.forEach(o => { (ops[o.sku] = ops[o.sku] || []).push(o); });
   if(!(isClient() && S.resAll)) S.reserves.forEach(o => { if(o.status==='active') (o.lines||[]).forEach(li => {
     const r = res[li.sku] || (res[li.sku] = {kg:0, cn:0}); r.kg += li.kg; r.cn += li.cones; }); });
+  if(S.resHidden && !isClient()) for(const k in S.resHidden){ const h = S.resHidden[k], r = res[k] || (res[k] = {kg:0, cn:0}); r.kg += h.kg; r.cn += h.cn; }
   return {ops, res, byId};
 }
 function levels(skuId, idx){
@@ -5074,6 +5092,7 @@ function levels(skuId, idx){
     const r = idx.res[skuId]; if(r){ rk = r.kg; rc = r.cn; }
   } else {
     S.reserves.forEach(o=>{ if(o.status==='active') (o.lines||[]).forEach(li=>{ if(li.sku===skuId){ rk+=li.kg; rc+=li.cones; } }); });
+    const h = S.resHidden && S.resHidden[skuId]; if(h){ rk += h.kg; rc += h.cn; }
   }
   const avg = inCn ? inKg/inCn : 0;
   const curAvg = cn>0 ? kg/cn : 0;
