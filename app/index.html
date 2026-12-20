@@ -1471,6 +1471,16 @@ const PHRASES = {
     'Каталог':'Catalogo',
     'Кашемір':'Cashmere',
     'Клієнт':'Cliente',
+    'Проформа №':'Proforma n.',
+    'На погодження клієнту':'Invia al cliente per approvazione',
+    'На погодженні · чекаємо оплату':'In approvazione · in attesa di pagamento',
+    'Зібрано · надішліть на погодження':'Preparato · da inviare per approvazione',
+    'Мова проформи':'Lingua della proforma',
+    'Надіслати клієнту':'Invia al cliente',
+    'Надсилаємо…':'Invio…',
+    'Клієнт отримає в особистому кабінеті проформу (Word) і статус «Очікуємо оплату». Якщо оплати не буде 48 год, заявка анулюється автоматично.':'Il cliente riceverà nell\'area personale la proforma (Word) e lo stato «In attesa di pagamento». Senza pagamento entro 48 ore l\'ordine viene annullato automaticamente.',
+    'У заявці є позиції без ціни. Спершу перевірте ціни.':'Nell\'ordine ci sono righe senza prezzo. Controllate prima i prezzi.',
+    'Проформу надіслано клієнту. Статус у кабінеті — «Очікуємо оплату».':'Proforma inviata al cliente. Stato nell\'area personale: «In attesa di pagamento».',
     '← До заявок магазину':'← Agli ordini negozio',
     'Заявок з інтернет-магазину поки немає.':'Ancora nessun ordine dal negozio online.',
     'Усі штрихкоди':'Tutti i codici',
@@ -2523,6 +2533,16 @@ const PHRASES = {
     'Каталог':'Catalogue',
     'Кашемір':'Cashmere',
     'Клієнт':'Customer',
+    'Проформа №':'Proforma No.',
+    'На погодження клієнту':'Send to customer for approval',
+    'На погодженні · чекаємо оплату':'Awaiting approval · payment pending',
+    'Зібрано · надішліть на погодження':'Packed · send for approval',
+    'Мова проформи':'Proforma language',
+    'Надіслати клієнту':'Send to customer',
+    'Надсилаємо…':'Sending…',
+    'Клієнт отримає в особистому кабінеті проформу (Word) і статус «Очікуємо оплату». Якщо оплати не буде 48 год, заявка анулюється автоматично.':'The customer will get the proforma (Word) and the status «Awaiting payment» in their account. Without payment within 48 hours the order is cancelled automatically.',
+    'У заявці є позиції без ціни. Спершу перевірте ціни.':'Some lines have no price. Check the prices first.',
+    'Проформу надіслано клієнту. Статус у кабінеті — «Очікуємо оплату».':'Proforma sent to the customer. Account status: «Awaiting payment».',
     '← До заявок магазину':'← To shop orders',
     'Заявок з інтернет-магазину поки немає.':'No online shop orders yet.',
     'Усі штрихкоди':'All barcodes',
@@ -3932,7 +3952,8 @@ function fromOrder(r, lines, pays, rets, evs) {
     cancelledAt: r.cancelled_at, cancelledBy: r.cancelled_by, cancelReason: r.cancel_reason || '',
     archivedAt: r.archived_at || null, archivedBy: r.archived_by || null,
     source: r.source === 'shop' ? 'shop' : 'crm',
-    shopNo: r.shop_no || '',   // номер з інтернет-магазину (SQL 37), напр. «OS 26/0000319»
+    shopNo: r.shop_no || '',
+    shopPfNo: r.shop_pf_no || '', shopPfUrl: r.shop_pf_url || '', shopPfAt: r.shop_pf_at || null,   // номер з інтернет-магазину (SQL 37), напр. «OS 26/0000319»
     lines: ls,
     payments: pays.filter(p => p.order_id === r.id).map(p => ({ id: p.id, amount: +p.amount, at: p.paid_on, by: p.created_by, note: p.comment || '' })),
     returns: rets.filter(x => x.order_id === r.id).map(x => ({ id: x.id, at: x.returned_on, reason: x.reason || '', sum: +x.amount || 0, by: x.created_by })),
@@ -5594,7 +5615,7 @@ function oStage(o){
 }
 const STAGE = {res:'Створена', pick:'Збірка на складі', wait:'Зібрано · чекає', ready:'Готово до відвантаження', unpaid:'Відвантажено · не оплачено', done:'Відвантажено · оплачено', sample:'Відвантажено · пробники', cancel:'Анульовано'};
 const STAGE_CLS = {res:'st-res', pick:'st-pick', wait:'st-wait', ready:'st-ready', unpaid:'st-unpaid', done:'st-done', sample:'st-sample', cancel:'st-cancel'};
-function stageLabel(o){ const k=oStage(o); if(k==='unpaid'&&oPaid(o)>0) return 'Відвантажено · оплачено частково'; if(k==='wait') return o.terms==='prepay'?'Зібрано · чекає передоплати':'Зібрано · чекає дозволу'; return STAGE[k]; }
+function stageLabel(o){ const k=oStage(o); if(k==='unpaid'&&oPaid(o)>0) return 'Відвантажено · оплачено частково'; if(k==='wait' && o.source==='shop') return o.shopPfAt?'На погодженні · чекаємо оплату':'Зібрано · надішліть на погодження'; if(k==='wait') return o.terms==='prepay'?'Зібрано · чекає передоплати':'Зібрано · чекає дозволу'; return STAGE[k]; }
 function oev(o,text){ o.events=o.events||[]; o.events.push({at:now(),who:S.current,text}); }
 function oById(id){ return S.reserves.find(o=>o.id===id); }
 function qtyCheck(){ return ''; } // вага конусів у стоках різна, не обмежуємо
@@ -5825,7 +5846,8 @@ function orderActions(o){
   const st=oStage(o), mine=o.who===S.current, b=[];
   if((st==='res' || st==='pick') && canBox(o)) b.push(`<button class="btn small" data-opicked="${o.id}">Внести коробки</button>`);
   if(boxNeed(o) && (can('pick')||can('fin'))) b.push(`<button class="btn small" data-obox="${o.id}">${o.boxCheck?'Перевірити коробки':'Внести коробки'}</button>`);
-  if(st==='wait' && can('fin') && !boxNeed(o)) b.push(`<button class="btn small in" data-oappr="${o.id}">${o.terms==='prepay'?'Передоплату отримано':'Дозволити відвантаження'}</button>`);
+  if(st==='wait' && can('fin') && !boxNeed(o) && o.source==='shop' && !o.shopPfAt) b.push(`<button class="btn small in" data-oshoppf="${o.id}">На погодження клієнту</button>`);
+  else if(st==='wait' && can('fin') && !boxNeed(o)) b.push(`<button class="btn small in" data-oappr="${o.id}">${o.terms==='prepay'?'Передоплату отримано':'Дозволити відвантаження'}</button>`);
   if(st==='ready' && can('ship') && !boxNeed(o)) b.push(`<button class="btn small out" data-oship="${o.id}">Відвантажити</button>`);
   if(st==='unpaid' && can('fin')) b.push(`<button class="btn small in" data-opaid="${o.id}">Оплату отримано</button>`);
   if(o.status==='shipped' && can('fin')) b.push(`<button class="btn small ghost" data-oret="${o.id}">Повернення</button>`);
@@ -6113,7 +6135,7 @@ function wCell(content, o){
 }
 /* доставка в інвойсі: сума, якщо платить клієнт і її пораховано; інакше пояснення */
 const invShipText = o => oShip(o) > 0 ? fmtEur(oShip(o)) : tr(o.shipMode === 'client' && !o.pickedAt ? 'уточнюється' : 'безкоштовно');
-function invoiceDocx(o){
+function invoiceDocx(o, opt){
   // Кожне поле пряжі — власна колонка, рядок лишається в один рівень.
   // Шрифт дрібніший, ніж був, бо колонок стало більше.
   const W=[391,978,1174,978,587,1565,685,880,1174,1368]; // ті самі частки, що й у колонках на екрані
@@ -6174,7 +6196,7 @@ function invoiceDocx(o){
   const body =
     wP([{t:'Diamant Group Filati',b:true,sz:38,font:'Georgia'}],{space:0})
     + wP([{t:'P R E M I U M   I T A L I A N   S T O C K   Y A R N',sz:15,color:'B68C5A'}],{border:true,space:200})
-    + wP([{t:tr('Замовлення № ')+orderNo(o),b:true,sz:30}],{space:160})
+    + wP([{t:tr((opt&&opt.title)||'Замовлення № ')+orderNo(o),b:true,sz:30}],{space:160})
     + meta
     + `<w:p><w:pPr><w:spacing w:after="120"/></w:pPr></w:p>`
     + secH('Інформація по товару')
@@ -6277,6 +6299,50 @@ function fitInv(){
 }
 addEventListener('resize', fitInv);
 addEventListener('orientationchange', ()=>setTimeout(fitInv, 120));
+/* ---------- заявка з інтернет-магазину: проформа на погодження клієнту (SQL 37/38) ----------
+   Word-проформа → кошик shop-proformas → посилання на 30 днів → shop_set_proforma →
+   у кабінеті клієнта статус «Очікуємо оплату» і документ. */
+const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const pfLangGuess = o => /\b(ital(y|ia)|IT)\b/i.test(String(o.comment||'')) ? 'it' : 'en';
+function openShopPf(id){
+  const o=oById(id); if(!o||o.source!=='shop'||!can('fin')||oStage(o)!=='wait'||boxNeed(o)) return;
+  const g=pfLangGuess(o);
+  openSheet(`${head('№ '+ordNoH(o)+' · на погодження')}
+    <p style="margin:0 0 10px"><b data-notr>${esc(o.client)}</b> · ${o.lines.length} ${pos(o.lines.length)} · ${fmtEur(oTotal(o))}${oShip(o)?` (з доставкою ${fmtEur(oShip(o))})`:''}</p>
+    ${o.lines.some(li=>!li.sample && !(+li.price>0)) ? '<p class="hint"><span class="neg">У заявці є позиції без ціни. Спершу перевірте ціни.</span></p>' : ''}
+    <label class="f">Мова проформи<select id="pfLang">
+      <option value="it" ${g==='it'?'selected':''}>Italiano</option><option value="en" ${g==='en'?'selected':''}>English</option><option value="uk">Українська</option>
+    </select></label>
+    <p class="hint">Клієнт отримає в особистому кабінеті проформу (Word) і статус «Очікуємо оплату». Якщо оплати не буде 48 год, заявка анулюється автоматично.</p>
+    <p class="hint" id="pfHint"></p>
+    <div class="pair"><button class="btn ghost" data-close>Скасувати</button><button class="btn in" data-oshoppfgo="${id}">Надіслати клієнту</button></div>`, 'mini');
+}
+let PF_BUSY = false;
+async function sendShopPf(id){
+  const o=oById(id); if(!o||o.source!=='shop'||!can('fin')||PF_BUSY) return;
+  if(o.lines.some(li=>!li.sample && !(+li.price>0))){ $('#pfHint').innerHTML='<span class="neg">Є позиції без ціни — проформу не надсилаємо.</span>'; return; }
+  const lang=($('#pfLang')||{}).value||'en', btn=document.querySelector('[data-oshoppfgo]');
+  PF_BUSY=true; if(btn) btn.disabled=true; $('#pfHint').textContent='Надсилаємо…';
+  try{
+    if(DIRTY || SYNCING){ await new Promise(r=>setTimeout(r, 1500)); }
+    let bytes; const prev=LANG; try{ LANG=lang; bytes=invoiceDocx(o, {title:'Проформа № '}); } finally{ LANG=prev; }
+    const pfNo=orderNo(o), path=`${o.id}/${Date.now()}.docx`;
+    const up=await db.storage.from('shop-proformas').upload(path, new Blob([bytes],{type:DOCX_MIME}), {contentType:DOCX_MIME, upsert:false});
+    if(up.error) throw up.error;
+    const fn=`Proforma ${pfNo.replace(/[\/\s]+/g,'-')}.docx`;
+    const sg=await db.storage.from('shop-proformas').createSignedUrl(path, 60*60*24*30, {download: fn});
+    if(sg.error) throw sg.error;
+    const rp=await db.rpc('shop_set_proforma', {p_order:o.id, p_pf_no:pfNo, p_path:path, p_url:sg.data.signedUrl});
+    if(rp.error) throw rp.error;
+    o.shopPfNo=pfNo; o.shopPfUrl=sg.data.signedUrl; o.shopPfAt=now();
+    oev(o, 'Проформу надіслано клієнту на погодження'); save();
+    closeSheet(); render(); toast('Проформу надіслано клієнту. Статус у кабінеті — «Очікуємо оплату».', 3500);
+  }catch(e){
+    const m=(e&&e.message)||String(e);
+    $('#pfHint').innerHTML='<span class="neg">Не вдалося надіслати: '+esc(/mime|type/i.test(m)?'спершу виконайте в Supabase SQL 38':m)+'</span>';
+    if(btn) btn.disabled=false;
+  }finally{ PF_BUSY=false; }
+}
 async function exportInvoice(id){
   const o=oById(id); if(!o||!seeSale()) return;
   let bytes;
@@ -9161,6 +9227,8 @@ document.addEventListener('click', e=>{
   if(d.bxsave){ saveBoxes(d.bxsave); return; }
   if(d.obox){ openBoxes(d.obox); return; }
   if(d.oappr){ openApprove(d.oappr); return; }
+  if(d.oshoppf){ openShopPf(d.oshoppf); return; }
+  if(d.oshoppfgo){ sendShopPf(d.oshoppfgo); return; }
   if(d.apsave){ saveApprove(d.apsave); return; }
   if(d.oship){ openShip(d.oship); return; }
   if(d.shsave){ saveShip(d.shsave); return; }
