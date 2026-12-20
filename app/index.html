@@ -87,7 +87,11 @@ button{cursor:pointer}
 /* ---------- чат з клієнтами інтернет-магазину ---------- */
 body.onchat #view{max-width:1100px}
 .nbadge{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:#C0392B;color:#fff;font:700 10.5px/17px Inter,system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--surface)}
-nav.tabs button.navchat{position:relative}
+.chatbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.chatbtn svg{width:19px;height:19px;flex:none}
+.chatbtn .nbadge{position:static;box-shadow:none;margin-left:2px}
+.chatbtn.on{background:var(--indigo-soft);border-color:var(--gold);color:var(--gold-deep)}
+.chatbtn.on svg{display:none}
 @media (max-width:420px){nav.tabs.many button span{font-size:8.6px;letter-spacing:-.3px}nav.tabs.many .tabbtn svg,nav.tabs.many [data-tab] svg{padding:4px 7px}}
 .chat{display:grid;grid-template-columns:320px minmax(0,1fr);border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface);overflow:hidden;margin-top:10px}
 .chl{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0}
@@ -1064,6 +1068,7 @@ body.locked > header, body.locked > main, body.locked > nav{filter:blur(3px);poi
     <div class="search" id="orderBar" style="display:none">
       <button class="btn" data-onew id="newOrderBtn" style="flex:1" data-i18n="cat.neworder">Нова заявка</button>
       <button class="btn ghost arcbtn" data-oarch id="archBtn" style="flex:1">Архів</button>
+      <button class="btn ghost chatbtn" data-tab="chat" id="chatBtn" style="flex:1;display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span id="chatBtnL">Чат</span><i class="nbadge" id="chatBadge" hidden></i></button>
     </div>
   </div>
 </header>
@@ -1073,8 +1078,6 @@ body.locked > header, body.locked > main, body.locked > nav{filter:blur(3px);poi
 <button class="tobot" id="toBottom" aria-label="Прокрутити донизу"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v13M6 13l6 6 6-6"/></svg></button>
 
 <nav class="tabs"><div class="in">
-  <button data-tab="chat" class="navchat">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Чат</span><i class="nbadge" id="chatBadge" hidden></i></button>
   <button data-tab="catalog" aria-current="true">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="nl" data-i18n="nav.catalog">Склад<br>залишки</span></button>
   <button data-tab="reserves">
@@ -1468,6 +1471,7 @@ const PHRASES = {
     'Каталог':'Catalogo',
     'Кашемір':'Cashmere',
     'Клієнт':'Cliente',
+    '← До заявок магазину':'← Agli ordini negozio',
     'Заявок з інтернет-магазину поки немає.':'Ancora nessun ordine dal negozio online.',
     'Усі штрихкоди':'Tutti i codici',
     'Жодного штрихкоду':'Nessun codice',
@@ -2519,6 +2523,7 @@ const PHRASES = {
     'Каталог':'Catalogue',
     'Кашемір':'Cashmere',
     'Клієнт':'Customer',
+    '← До заявок магазину':'← To shop orders',
     'Заявок з інтернет-магазину поки немає.':'No online shop orders yet.',
     'Усі штрихкоди':'All barcodes',
     'Жодного штрихкоду':'No barcodes',
@@ -5059,14 +5064,13 @@ let tab='catalog';
 function render(){
   drawPlSwitch();
   drawLangDd();
-  document.querySelectorAll('nav.tabs [data-tab]').forEach(b=>b.setAttribute('aria-current', b.dataset.tab===tab));
+  document.querySelectorAll('nav.tabs [data-tab]').forEach(b=>b.setAttribute('aria-current', b.dataset.tab===(tab==='chat'?'shopres':tab)));
   const FIN_TABS=['journal','stats','export'];
   const hidden = el => { const t=el.dataset.tab||el.id;
     if(t==='exportBtn') return !can('fin') || ecoLock();
     if(FIN_TABS.includes(t)) return !can('fin');
     if(t==='debt') return !seeSale();
     if(t==='shopres') return !ME || !seesChat();   // заявки з інтернет-магазину: адмін і головбух CRM+store
-    if(t==='chat') return !ME || !seesChat();   // до входу (демо-дані) не показуємо   // адмін і Головний бухгалтер CRM+store
     if(t==='scanBtn') return isClient();     // сканер — інструмент складу, не клієнта
     return false; };
   document.querySelectorAll('nav.tabs button').forEach(el=>{ el.style.display = hidden(el) ? 'none' : ''; });
@@ -5078,7 +5082,13 @@ function render(){
   $('#catFilters').style.display = tab==='catalog' ? 'flex' : 'none';
   { const ex = $('#cfExport'); if(ex) ex.style.display = (isClient() || ecoLock()) ? 'none' : ''; }
   document.body.classList.toggle('oncat', tab==='catalog');
-  $('#orderBar').style.display = (tab==='reserves' || tab==='shopres') ? 'flex' : 'none';
+  $('#orderBar').style.display = (tab==='reserves' || tab==='shopres' || tab==='chat') ? 'flex' : 'none';
+  { // чат з клієнтами магазину — кнопка в рядку «Архів» вкладки «Заявки магазин»
+    const cb = $('#chatBtn'), onC = tab==='chat';
+    if(cb){ cb.style.display = (tab==='shopres' || onC) ? '' : 'none'; cb.dataset.tab = onC ? 'shopres' : 'chat'; cb.classList.toggle('on', onC);
+      const l = $('#chatBtnL'); if(l) l.textContent = onC ? '← До заявок магазину' : 'Чат'; }
+    if(onC){ const ab = $('#archBtn'), nb = $('#newOrderBtn'); if(ab) ab.style.display = 'none'; if(nb) nb.style.display = 'none'; }
+  }
   $('#newOrderBtn').disabled = !(can('order')||can('smp'));
   $('#addBtn').disabled = !can('sku');
   drawPickBtn();
