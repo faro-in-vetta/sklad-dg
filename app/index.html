@@ -3932,6 +3932,7 @@ function fromOrder(r, lines, pays, rets, evs) {
     cancelledAt: r.cancelled_at, cancelledBy: r.cancelled_by, cancelReason: r.cancel_reason || '',
     archivedAt: r.archived_at || null, archivedBy: r.archived_by || null,
     source: r.source === 'shop' ? 'shop' : 'crm',
+    shopNo: r.shop_no || '',   // номер з інтернет-магазину (SQL 37), напр. «OS 26/0000319»
     lines: ls,
     payments: pays.filter(p => p.order_id === r.id).map(p => ({ id: p.id, amount: +p.amount, at: p.paid_on, by: p.created_by, note: p.comment || '' })),
     returns: rets.filter(x => x.order_id === r.id).map(x => ({ id: x.id, at: x.returned_on, reason: x.reason || '', sum: +x.amount || 0, by: x.created_by })),
@@ -5514,7 +5515,8 @@ function skuIdHtml(x, extra, bc){
   </div>${extra||''}`;
 }
 const orderYY = o => o.yy ?? (new Date(o.at).getFullYear()%100);
-const orderNo = o => `${o && o.source === 'shop' ? 'OS ' : ''}${String(orderYY(o)).padStart(2,'0')}/${String(o.no).padStart(7,'0')}`;
+const orderNo = o => (o && o.source === 'shop' && o.shopNo) ? (/^OS\s/i.test(o.shopNo) ? o.shopNo : 'OS ' + o.shopNo)
+  : `${o && o.source === 'shop' ? 'OS ' : ''}${String(orderYY(o)).padStart(2,'0')}/${String(o.no).padStart(7,'0')}`;
 /* номер для показу: заявки з інтернет-магазину — зеленим */
 const ordNoH = o => o && o.source === 'shop' ? `<span class="osno" title="Заявка з інтернет-магазину">${orderNo(o)}</span>` : orderNo(o);
 const fmtNo = (yy,no) => `${String(yy).padStart(2,'0')}/${String(no).padStart(7,'0')}`;
@@ -5738,7 +5740,7 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && OBC_OPEN) obcClose(); });
 /* пошук за номером: «36» знайде 26/0000036, «26/00000» — за частиною повного номера */
 const inNo = o => { const q = oNo.trim(); if(!q) return true; const d = q.replace(/\D/g,'');
-  return orderNo(o).includes(q) || (d && !q.includes('/') && String(o.no).includes(d.replace(/^0+/,'') || '0')); };
+  return orderNo(o).includes(q) || (d && !q.includes('/') && String(o.source==='shop'&&o.shopNo ? +(String(o.shopNo).split('/').pop().replace(/\D/g,'')||0) : o.no).includes(d.replace(/^0+/,'') || '0')); };
 const oClKey = o => String(o.client||'').trim().toLowerCase();
 function oTopOffset(){ const h = document.querySelector('header.top'); if(h) document.documentElement.style.setProperty('--hdrH', h.offsetHeight + 'px'); }
 window.addEventListener('resize', oTopOffset);
