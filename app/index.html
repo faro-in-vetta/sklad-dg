@@ -178,6 +178,13 @@ body.onchat #view{max-width:1100px}
 .chbtn.emo{font-size:19px;line-height:1}
 .chemo{position:absolute;left:46px;bottom:46px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:6px;z-index:5;display:grid;grid-template-columns:repeat(8,32px);gap:2px}
 .chemo[hidden]{display:none}
+.chtools{display:none;gap:6px;flex:none;position:relative;align-items:stretch}
+body.onchat .chtools{display:flex}
+.chtools .btn{width:auto;padding:0 14px;white-space:nowrap}
+.chtools .chinfo{width:40px;padding:0;font-family:Georgia,serif;font-style:italic;font-weight:700;font-size:17px}
+.chinfo-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:280px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:10px 12px;font-size:12.5px;line-height:1.4;color:var(--ink)}
+.chinfo-pop[hidden]{display:none}
+@media (max-width:600px){.chtools .btn{padding:0 10px;font-size:12px}}
 .chemo button{width:32px;height:32px;border:0;background:none;border-radius:6px;font-size:19px;cursor:pointer;line-height:1}
 .chemo button:hover{background:var(--indigo-soft)}
 @media (max-width:760px){
@@ -1102,6 +1109,7 @@ body.locked > header, body.locked > main, body.locked > nav{filter:blur(3px);poi
       <button class="btn" data-onew id="newOrderBtn" style="flex:1" data-i18n="cat.neworder">Нова заявка</button>
       <button class="btn ghost arcbtn" data-oarch id="archBtn" style="flex:1">Архів</button>
       <button class="btn ghost chatbtn" data-tab="chat" id="chatBtn" style="flex:1;display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span id="chatBtnL">Чат</span><i class="nbadge" id="chatBadge" hidden></i></button>
+      <span class="chtools" id="chTools"></span>
     </div>
   </div>
 </header>
@@ -1504,6 +1512,29 @@ const PHRASES = {
     'Каталог':'Catalogo',
     'Кашемір':'Cashmere',
     'Клієнт':'Cliente',
+    'Вийти з чату':'Esci dalla chat',
+    'Інформація':'Informazioni',
+    'Смайлики':'Emoji',
+    'Увійти в чат магазину':'Accedi alla chat del negozio',
+    'Увійдіть акаунтом оператора інтернет-магазину (DG Filati). Вхід запам\'ятовується в цьому браузері.':'Accedi con l’account operatore del negozio online (DG Filati). L’accesso viene ricordato in questo browser.',
+    'Підключаємо чат…':'Connessione alla chat…',
+    'Розмов поки немає. Щойно клієнт напише з кабінету магазину, розмова з\'явиться тут.':'Nessuna conversazione. Appena un cliente scrive dall’area personale del negozio, la conversazione apparirà qui.',
+    'Вкажіть email і пароль оператора магазину.':'Inserisci email e password dell’operatore del negozio.',
+    'Невірний email або пароль.':'Email o password errati.',
+    'Цей акаунт не є оператором магазину.':'Questo account non è un operatore del negozio.',
+    'В роботі':'In lavorazione',
+    'Оплачено, готуємо відправку':'Pagato, prepariamo la spedizione',
+    'Назва клієнта в чаті':'Nome del cliente in chat',
+    'Назва для менеджера':'Nome per il manager',
+    'Як у магазині':'Come nel negozio',
+    'Перейменувати клієнта (бачите лише ви)':'Rinomina il cliente (lo vedi solo tu)',
+    'Як цей клієнт підписаний у вашому списку розмов. Клієнт цієї назви не бачить.':'Come appare questo cliente nel tuo elenco conversazioni. Il cliente non vede questo nome.',
+    'Ім’я в магазині:':'Nome nel negozio:',
+    'Файл більший за 20 МБ':'File più grande di 20 MB',
+    'Надсилаю файл…':'Invio del file…',
+    'Файл недоступний':'File non disponibile',
+    'Поки що надішліть цей документ файлом з комп’ютера':'Per ora invia questo documento come file dal computer',
+    'Розмова з клієнтом інтернет-магазину.':'Conversazione con un cliente del negozio online.',
     'Проформа №':'Proforma n.',
     'На погодження клієнту':'Invia al cliente per approvazione',
     'На погодженні · чекаємо оплату':'In approvazione · in attesa di pagamento',
@@ -2566,6 +2597,29 @@ const PHRASES = {
     'Каталог':'Catalogue',
     'Кашемір':'Cashmere',
     'Клієнт':'Customer',
+    'Вийти з чату':'Log out of chat',
+    'Інформація':'Information',
+    'Смайлики':'Emoji',
+    'Увійти в чат магазину':'Log in to shop chat',
+    'Увійдіть акаунтом оператора інтернет-магазину (DG Filati). Вхід запам\'ятовується в цьому браузері.':'Log in with the online shop operator account (DG Filati). The login is remembered in this browser.',
+    'Підключаємо чат…':'Connecting the chat…',
+    'Розмов поки немає. Щойно клієнт напише з кабінету магазину, розмова з\'явиться тут.':'No conversations yet. As soon as a customer writes from their shop account, the conversation will appear here.',
+    'Вкажіть email і пароль оператора магазину.':'Enter the shop operator email and password.',
+    'Невірний email або пароль.':'Wrong email or password.',
+    'Цей акаунт не є оператором магазину.':'This account is not a shop operator.',
+    'В роботі':'In progress',
+    'Оплачено, готуємо відправку':'Paid, preparing shipment',
+    'Назва клієнта в чаті':'Customer name in chat',
+    'Назва для менеджера':'Name for the manager',
+    'Як у магазині':'As in the shop',
+    'Перейменувати клієнта (бачите лише ви)':'Rename the customer (only you see it)',
+    'Як цей клієнт підписаний у вашому списку розмов. Клієнт цієї назви не бачить.':'How this customer appears in your conversation list. The customer does not see this name.',
+    'Ім’я в магазині:':'Name in the shop:',
+    'Файл більший за 20 МБ':'File larger than 20 MB',
+    'Надсилаю файл…':'Sending file…',
+    'Файл недоступний':'File not available',
+    'Поки що надішліть цей документ файлом з комп’ютера':'For now send this document as a file from your computer',
+    'Розмова з клієнтом інтернет-магазину.':'Conversation with an online shop customer.',
     'Проформа №':'Proforma No.',
     'На погодження клієнту':'Send to customer for approval',
     'На погодженні · чекаємо оплату':'Awaiting approval · payment pending',
@@ -5496,7 +5550,7 @@ function viewCatalog(){
 const CHAT_DEMO = [];
 let CHAT_SEL = '';                     // відкрита розмова
 let CHAT_Q = '';
-const chatInit = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const chatInit = n => String(n).replace(/[^\p{L}\s]/gu, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
 const chatLast = c => c.msgs[c.msgs.length - 1];
 const chatTime = iso => { const d = new Date(iso), n = new Date();
   if(d.toDateString() === n.toDateString()) return d.toLocaleTimeString('uk-UA', {hour:'2-digit', minute:'2-digit'});
@@ -5530,7 +5584,7 @@ function chatThreadHtml(c){
   return `<div class="chr-h"><button class="chback" data-chback aria-label="Назад">${CH_SVG.back}</button>
       <span class="chav" style="background:${c.color}">${esc(chatInit(c.name))}</span>
       <span class="chwho"><span class="chname" tabindex="0"><b data-notr>${esc(c.name)}</b><button type="button" data-chren title="Перейменувати клієнта (бачите лише ви)" style="border:0;background:none;cursor:pointer;color:var(--muted);font-size:13px;padding:0 2px">✎</button>${[c.company, c.country, c.email].some(Boolean) ? `<span class="chtip" data-notr>${esc([c.company, c.country, c.email].filter(Boolean).join(' · '))}</span>` : ''}</span>${chOrdersHtml(c)}</span></div>
-    <div class="chmsgs" id="chMsgs"><div class="chsys">Розмова з клієнтом інтернет-магазину. Повідомлення зберігаються 3 місяці.</div>${msgs}</div>
+    <div class="chmsgs" id="chMsgs"><div class="chsys">Розмова з клієнтом інтернет-магазину.</div>${msgs}</div>
     <div class="chin"><button class="chbtn" data-chatt aria-label="Надіслати документ" title="Надіслати документ">${CH_SVG.clip}</button>
       <button class="chbtn emo" data-chemo aria-label="Смайлики" title="Смайлики">🙂</button>
       <div class="chemo" id="chEmo" hidden>${CH_EMO.map(e => `<button type="button" data-chemoi="${e}">${e}</button>`).join('')}</div>
@@ -5543,6 +5597,11 @@ function chatThreadHtml(c){
         <button data-chpick="cat">${CH_SVG.xls}Каталог «Вибрані» (Excel)</button>
       </div></div>`;
 }
+/* кнопки біля «← До заявок магазину»: вийти з чату + «i» з поясненням */
+function chatTools(){
+  const el = $('#chTools'); if(!el) return;
+  el.innerHTML = `${CH_STATE === 'on' ? '<button type="button" class="btn ghost" data-chlogout>Вийти з чату</button>' : ''}<button type="button" class="btn ghost chinfo" data-chinfo aria-label="Інформація" title="Інформація">i</button><div class="chinfo-pop" id="chInfo" hidden>Повідомлення зберігаються 3 місяці. Розмова без активності понад місяць закривається.</div>`;
+}
 function viewChat(){
   const list = CHAT_DEMO.filter(c => !CHAT_Q || (c.name + ' ' + c.company + ' ' + c.email).toLowerCase().includes(CHAT_Q.toLowerCase()))
     .sort((a, b) => chatLast(b).at.localeCompare(chatLast(a).at));
@@ -5553,9 +5612,9 @@ function viewChat(){
         return `<button class="chi${c.id === CHAT_SEL ? ' on' : ''}" data-chat="${c.id}"><span class="chav" style="background:${c.color}">${esc(chatInit(c.name))}</span>
           <span class="chi-m"><span class="chi-t"><b data-notr>${esc(c.name)}</b><time>${esc(chatTime(l.at))}</time></span>
           <span class="chi-s"><span data-notr>${l.me ? 'DG Filati: ' : ''}${l.file ? '📎 ' + esc(l.file.n) : esc(l.t)}</span>${c.unread ? `<i>${c.unread}</i>` : ''}</span></span></button>`; }).join('')}</div>
-      <div class="chl-f">Повідомлення зберігаються 3 місяці. Розмова без активності понад місяць закривається.${CH_STATE === 'on' ? ` <button type="button" data-chlogout style="border:0;background:none;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit">Вийти з чату</button>` : ''}</div></div>
+      </div>
     <div class="chr">${chatThreadHtml(cur)}</div></div>`;
-  chatFit();
+  chatFit(); chatTools();
   const m = $('#chMsgs'); if(m) m.scrollTop = m.scrollHeight;
 }
 /* висота чату — до нижнього меню, щоб прокручувалися лише розмови */
@@ -5571,6 +5630,7 @@ document.addEventListener('click', e => {
   if(c){ chatSelect(c.dataset.chat); return; }
   if(e.target.closest('[data-chlogin]')){ chatLogin(); return; }
   if(e.target.closest('[data-chlogout]')){ chatLogout(); return; }
+  if(e.target.closest('[data-chinfo]')){ const p = $('#chInfo'); if(p) p.hidden = !p.hidden; return; }
   if(e.target.closest('[data-chemo]')){ const p = $('#chEmo'); if(p) p.hidden = !p.hidden; return; }
   { const ei = e.target.closest('[data-chemoi]'); if(ei){ chEmoIns(ei.dataset.chemoi); return; } }
   if(e.target.closest('[data-chren]')){ chatRenameOpen(); return; }
@@ -5586,6 +5646,7 @@ document.addEventListener('click', e => {
   if(e.target.closest('[data-chsend]')){ chatSend(); return; }
   const a = $('#chAtt'); if(a && !a.hidden && !e.target.closest('#chAtt')) a.hidden = true;
   const ep = $('#chEmo'); if(ep && !ep.hidden && !e.target.closest('#chEmo')) ep.hidden = true;
+  const ip = $('#chInfo'); if(ip && !ip.hidden && !e.target.closest('#chInfo')) ip.hidden = true;
 });
 document.addEventListener('input', e => { if(e.target && e.target.id === 'chQ'){ CHAT_Q = e.target.value; const pos = e.target.selectionStart; viewChat(); const q = $('#chQ'); if(q){ q.focus(); q.setSelectionRange(pos, pos); } } });
 /* ---------- чат: підключення до бази магазину (dg-shop) ----------
@@ -5624,11 +5685,12 @@ async function chatStart(){
 /* активні заявки клієнта (до відправлення): № · статус · скільки минуло від створення */
 const CH_ST = {work:['В роботі',''], pf:['Очікуємо оплату','pf'], paid:['Оплачено, готуємо відправку','paid']};
 const chAge = t => { const m = Math.max(0, Math.floor((Date.now() - t) / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
-  return d ? `${d} д ${h} год` : h ? `${h} год ${m % 60} хв` : `${m} хв`; };
+  const U = {uk:['д','год','хв'], it:['g','h','min'], en:['d','h','min']}[LANG] || ['д','год','хв'];
+  return d ? `${d} ${U[0]} ${h} ${U[1]}` : h ? `${h} ${U[1]} ${m % 60} ${U[2]}` : `${m} ${U[2]}`; };
 function chOrdersHtml(c){
   if(!c.ords || !c.ords.length) return '';
   return `<span class="chords">${c.ords.map(o => { const st = CH_ST[o.status] || [o.status, '']; const t0 = Date.parse(o.created_at);
-    return `<span class="cho" data-notr title="Створено ${esc(new Date(t0).toLocaleString('uk-UA', {day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit'}))}">№ <span class="osno">${esc(o.shop_no)}</span> <span class="chst ${st[1]}">${esc(st[0])}</span> <span class="chage" data-chage="${t0}">${chAge(t0)}</span></span>`; }).join('')}</span>`;
+    return `<span class="cho" title="Створено ${esc(new Date(t0).toLocaleString('uk-UA', {day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit'}))}">№ <span class="osno">${esc(o.shop_no)}</span> <span class="chst ${st[1]}">${esc(st[0])}</span> <span class="chage" data-notr data-chage="${t0}">${chAge(t0)}</span></span>`; }).join('')}</span>`;
 }
 setInterval(() => { if(tab === 'chat') document.querySelectorAll('[data-chage]').forEach(e => { e.textContent = chAge(+e.dataset.chage); }); }, 60000);
 const CH_EMO = ['🙂','😊','😀','😉','👍','👌','🙏','👋','✅','❤️','🔥','🎉','😅','🤔','😮','😢','📦','🚚','📄','💶','🧶','🎨','⏳','📞'];
@@ -5716,7 +5778,7 @@ function chatRenameOpen(){
   const c = CHAT_DEMO.find(k => k.id === CHAT_SEL); if(!c) return;
   openSheet(`${head('Назва клієнта в чаті')}
     <p class="hint" style="margin:0 0 10px">Як цей клієнт підписаний у вашому списку розмов. Клієнт цієї назви не бачить.${c.real ? ' Ім’я в магазині: <b data-notr>' + esc(c.real) + '</b>.' : ''}</p>
-    <label class="f">Назва<input id="chRenIn" maxlength="80" value="${esc(c.alias || c.name)}"></label>
+    <label class="f">Назва для менеджера<input id="chRenIn" maxlength="80" value="${esc(c.alias || c.name)}"></label>
     <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" data-chrensave style="flex:1">Зберегти</button>
       ${c.alias ? '<button class="btn ghost" data-chrenreset style="flex:1">Як у магазині</button>' : ''}</div>`, 'mini');
   setTimeout(() => { const i = $('#chRenIn'); if(i){ i.focus(); i.select(); } }, 50);
