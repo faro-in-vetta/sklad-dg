@@ -147,6 +147,39 @@ body.onchat #view{max-width:1100px}
 .chatt button:hover{background:var(--indigo-soft)}
 .chatt svg{width:18px;height:18px;color:var(--gold-deep)}
 .chempty{flex:1;display:grid;place-items:center;color:var(--muted);font-size:14px}
+/* чат компактніше (21.12) */
+.chat{grid-template-columns:270px minmax(0,1fr)}
+.chl-h{padding:7px}.chl-h input{height:30px;font-size:12.5px}
+.chi{gap:8px;padding:7px 10px}.chi .chav{width:32px;height:32px;font-size:12px}
+.chi-t b{font-size:13px}.chi-t time{font-size:10.5px}.chi-s{margin-top:1px}.chi-s span{font-size:11.5px}.chi-s i{min-width:17px;height:17px;font-size:10px}
+.chl-f{font-size:10px;padding:6px 10px}
+.chr-h{padding:5px 10px;gap:8px}.chr-h .chav{width:30px;height:30px;font-size:12px}
+.chr-h .chwho{display:flex;flex-direction:column;gap:2px}
+.chr-h .chwho .chname{color:var(--ink)}
+.chname{position:relative;display:inline-flex;align-items:center;gap:4px;max-width:100%;cursor:default}
+.chr-h .chwho .chname b{display:inline;font-size:13.5px}
+.chtip{display:none;position:absolute;left:0;top:calc(100% + 4px);z-index:6;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.14);padding:6px 10px;font-size:12px !important;color:var(--ink) !important;white-space:nowrap}
+.chname:hover .chtip,.chname:focus-within .chtip{display:block}
+.chords{display:flex;flex-wrap:wrap;gap:4px 10px}
+.chr-h .chords .cho{font-size:11.5px;color:var(--ink);white-space:nowrap}
+.chr-h .chwho .cho .osno{font-weight:800;color:#1E8C4E}
+.chr-h .chwho .cho .chst{display:inline-block;padding:0 6px;border-radius:999px;font-size:10.5px;font-weight:600;margin:0 2px;background:var(--indigo-soft)}
+.chr-h .chwho .cho .chst.pf{background:#FFF1CC;color:#8A5A00}
+.chr-h .chwho .cho .chst.paid{background:#E3F2E6;color:#1E6B34}
+.chr-h .chwho .cho .chage{color:var(--muted)}
+.chmsgs{padding:10px 12px;gap:4px}
+.chday{font-size:10.5px;margin:6px 0 2px;padding:1px 9px}.chsys{font-size:10.5px}
+.msg{font-size:12.5px;padding:5px 9px 4px;line-height:1.35}
+.msg .au{font-size:11px}.msg .tm{font-size:9.5px;margin-top:1px}
+.mfile{padding:4px 6px;gap:8px;min-width:200px}.mfile .fi{width:28px;height:34px;font-size:9px}.mfile .fn b{font-size:12px}.mfile .fn span{font-size:10.5px}
+.chin{padding:6px 8px;gap:6px}
+.chin textarea{min-height:34px;font-size:13px;padding:7px 9px}
+.chbtn{width:34px;height:34px}.chbtn svg{width:19px;height:19px}
+.chbtn.emo{font-size:19px;line-height:1}
+.chemo{position:absolute;left:46px;bottom:46px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:6px;z-index:5;display:grid;grid-template-columns:repeat(8,32px);gap:2px}
+.chemo[hidden]{display:none}
+.chemo button{width:32px;height:32px;border:0;background:none;border-radius:6px;font-size:19px;cursor:pointer;line-height:1}
+.chemo button:hover{background:var(--indigo-soft)}
 @media (max-width:760px){
   body.onchat #view{padding:0}
   .chat{grid-template-columns:minmax(0,1fr);border-radius:0;border-left:0;border-right:0;margin-top:6px}
@@ -5496,10 +5529,11 @@ function chatThreadHtml(c){
   }).join('');
   return `<div class="chr-h"><button class="chback" data-chback aria-label="Назад">${CH_SVG.back}</button>
       <span class="chav" style="background:${c.color}">${esc(chatInit(c.name))}</span>
-      <span class="chwho"><b data-notr>${esc(c.name)} <button type="button" data-chren title="Перейменувати клієнта (бачите лише ви)" style="border:0;background:none;cursor:pointer;color:var(--muted);font-size:14px;padding:0 4px">✎</button></b><span data-notr>${esc([c.company, c.country, c.email].filter(Boolean).join(' · '))}</span></span>
-      ${c.order ? `<button class="chord" data-oview-demo>Заявка № ${esc(c.order)}</button>` : ''}</div>
+      <span class="chwho"><span class="chname" tabindex="0"><b data-notr>${esc(c.name)}</b><button type="button" data-chren title="Перейменувати клієнта (бачите лише ви)" style="border:0;background:none;cursor:pointer;color:var(--muted);font-size:13px;padding:0 2px">✎</button>${[c.company, c.country, c.email].some(Boolean) ? `<span class="chtip" data-notr>${esc([c.company, c.country, c.email].filter(Boolean).join(' · '))}</span>` : ''}</span>${chOrdersHtml(c)}</span></div>
     <div class="chmsgs" id="chMsgs"><div class="chsys">Розмова з клієнтом інтернет-магазину. Повідомлення зберігаються 3 місяці.</div>${msgs}</div>
     <div class="chin"><button class="chbtn" data-chatt aria-label="Надіслати документ" title="Надіслати документ">${CH_SVG.clip}</button>
+      <button class="chbtn emo" data-chemo aria-label="Смайлики" title="Смайлики">🙂</button>
+      <div class="chemo" id="chEmo" hidden>${CH_EMO.map(e => `<button type="button" data-chemoi="${e}">${e}</button>`).join('')}</div>
       <textarea id="chText" rows="1" placeholder="Повідомлення від DG Filati…"></textarea>
       <button class="chbtn send" data-chsend aria-label="Надіслати">${CH_SVG.send}</button>
       <input type="file" id="chFile" hidden accept=".pdf,.doc,.docx,.xls,.xlsx,image/jpeg,image/png,image/webp,image/heic">
@@ -5537,6 +5571,8 @@ document.addEventListener('click', e => {
   if(c){ chatSelect(c.dataset.chat); return; }
   if(e.target.closest('[data-chlogin]')){ chatLogin(); return; }
   if(e.target.closest('[data-chlogout]')){ chatLogout(); return; }
+  if(e.target.closest('[data-chemo]')){ const p = $('#chEmo'); if(p) p.hidden = !p.hidden; return; }
+  { const ei = e.target.closest('[data-chemoi]'); if(ei){ chEmoIns(ei.dataset.chemoi); return; } }
   if(e.target.closest('[data-chren]')){ chatRenameOpen(); return; }
   if(e.target.closest('[data-chback]')){ CHAT_SEL = ''; viewChat(); return; }
   if(e.target.closest('[data-chatt]')){ const a = $('#chAtt'); if(a) a.hidden = !a.hidden; return; }
@@ -5549,6 +5585,7 @@ document.addEventListener('click', e => {
   if(e.target.closest('[data-oview-demo]')){ e.preventDefault(); toast('Заявку відкрийте у вкладці «Заявки магазин»', 2500); return; }
   if(e.target.closest('[data-chsend]')){ chatSend(); return; }
   const a = $('#chAtt'); if(a && !a.hidden && !e.target.closest('#chAtt')) a.hidden = true;
+  const ep = $('#chEmo'); if(ep && !ep.hidden && !e.target.closest('#chEmo')) ep.hidden = true;
 });
 document.addEventListener('input', e => { if(e.target && e.target.id === 'chQ'){ CHAT_Q = e.target.value; const pos = e.target.selectionStart; viewChat(); const q = $('#chQ'); if(q){ q.focus(); q.setSelectionRange(pos, pos); } } });
 /* ---------- чат: підключення до бази магазину (dg-shop) ----------
@@ -5580,22 +5617,38 @@ async function chatStart(){
   await chatLoadThreads();
   if(!CH_CHAN) CH_CHAN = db.channel('crm-chat')
     .on('postgres_changes', {event:'*', schema:'public', table:'threads'}, () => chatLoadThreads())
+    .on('postgres_changes', {event:'*', schema:'public', table:'orders'}, () => chatLoadThreads())
     .on('postgres_changes', {event:'INSERT', schema:'public', table:'messages'}, p => chatOnMsg(p.new))
     .subscribe();
 }
+/* активні заявки клієнта (до відправлення): № · статус · скільки минуло від створення */
+const CH_ST = {work:['В роботі',''], pf:['Очікуємо оплату','pf'], paid:['Оплачено, готуємо відправку','paid']};
+const chAge = t => { const m = Math.max(0, Math.floor((Date.now() - t) / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
+  return d ? `${d} д ${h} год` : h ? `${h} год ${m % 60} хв` : `${m} хв`; };
+function chOrdersHtml(c){
+  if(!c.ords || !c.ords.length) return '';
+  return `<span class="chords">${c.ords.map(o => { const st = CH_ST[o.status] || [o.status, '']; const t0 = Date.parse(o.created_at);
+    return `<span class="cho" data-notr title="Створено ${esc(new Date(t0).toLocaleString('uk-UA', {day:'2-digit', month:'2-digit', year:'2-digit', hour:'2-digit', minute:'2-digit'}))}">№ <span class="osno">${esc(o.shop_no)}</span> <span class="chst ${st[1]}">${esc(st[0])}</span> <span class="chage" data-chage="${t0}">${chAge(t0)}</span></span>`; }).join('')}</span>`;
+}
+setInterval(() => { if(tab === 'chat') document.querySelectorAll('[data-chage]').forEach(e => { e.textContent = chAge(+e.dataset.chage); }); }, 60000);
+const CH_EMO = ['🙂','😊','😀','😉','👍','👌','🙏','👋','✅','❤️','🔥','🎉','😅','🤔','😮','😢','📦','🚚','📄','💶','🧶','🎨','⏳','📞'];
+function chEmoIns(e){ const ta = $('#chText'); if(!ta) return; const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a;
+  ta.value = ta.value.slice(0, a) + e + ta.value.slice(b); ta.focus(); ta.setSelectionRange(a + e.length, a + e.length); }
 async function chatLoadThreads(){
   const db = chatDb(); if(CH_STATE !== 'on') return;
   const {data, error} = await db.from('threads')
-    .select('id,order_no,last_at,last_text,last_staff,unread_staff,customers(name,company,country,email)')
+    .select('id,customer_id,order_no,last_at,last_text,last_staff,unread_staff,customers(name,company,country,email)')
     .order('last_at', {ascending:false}).limit(300);
   if(error){ CH_ERR = error.message; return; }
+  const ords = new Map(); try{ const r = await db.from('orders').select('shop_no,status,created_at,customer_id').in('status', ['work','pf','paid']).order('created_at').limit(500);
+    (r.data || []).forEach(o => { if(!ords.has(o.customer_id)) ords.set(o.customer_id, []); ords.get(o.customer_id).push(o); }); }catch(_){}
   const nm = new Map(); try{ const r = await db.from('chat_names').select('thread_id,name'); (r.data || []).forEach(x => nm.set(x.thread_id, x.name)); }catch(_){}
   (data || []).forEach(t => { t.staff_name = nm.get(t.id) || ''; });
   const old = new Map(CHAT_DEMO.map(c => [c.id, c]));
   CHAT_DEMO.length = 0;
   (data || []).forEach(t => { const cu = t.customers || {}, o = old.get(t.id);
     CHAT_DEMO.push({id:t.id, name:t.staff_name || cu.name || cu.email || 'Клієнт', alias:t.staff_name || '', real:cu.name || '', company:[t.staff_name ? cu.name : '', cu.company].filter(Boolean).join(' · '), country:cu.country || '', email:cu.email || '',
-      order:t.order_no || '', unread:t.id === CHAT_SEL && tab === 'chat' ? 0 : (t.unread_staff || 0), color:chColor(t.id),
+      order:t.order_no || '', ords:ords.get(t.customer_id) || [], unread:t.id === CHAT_SEL && tab === 'chat' ? 0 : (t.unread_staff || 0), color:chColor(t.id),
       loaded:o && o.loaded, msgs:o && o.loaded ? o.msgs : [{at:t.last_at, me:t.last_staff ? 1 : 0, t:t.last_text || ''}]}); });
   drawChatBadge();
   if(tab === 'chat') chatRedraw();
