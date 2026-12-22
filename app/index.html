@@ -8235,6 +8235,7 @@ async function doDeleteSku(id){
 /* Вересень–листопад 2026: базу наповнювали наявним асортиментом. Ці «приходи» —
    внесення даних, не закупівля: в аналітиці рахуємо їх окремо (fillKg), а прихід — з 1.12.2026. */
 const DB_FILL_END = '2026-12-01';
+const CHART_FROM = '2026-11';   // вересень–жовтень базою ще не користувались нормально — на графіки не йдуть (у таблиці лишаються)
 function monthly(){
   const cost = {}; S.skus.forEach(x=>cost[x.id]=levels(x.id).cost);
   // рахуємо лише ті склади, що зараз вибрані в шапці; видалені картки теж,
@@ -8342,9 +8343,9 @@ function viewStats(){
       <div class="kpi"><b>Не оплачено накладних</b><div class="${unp.length?'neg':''}">${pc(unp.length,inv.length)}%</div><span class="ksub">${unp.length} з ${inv.length} · ${fmtEur0(unpSum)} (${pc(unpSum,invSum)}% суми)</span></div>
       <div class="kpi"><b>Прострочено</b><div class="${ovd.length?'neg':''}">${pc(ovd.length,inv.length)}%</div><span class="ksub">${ovd.length} з ${inv.length} · ${fmtEur0(ovdSum)} (${pc(ovdSum,invSum)}% суми)</span></div>
     </div>
-    ${statChart('Продажі і маржа по місяцях, €', rows, [['rev','продажі','var(--green)'],['margin','маржа','var(--gold)']], statNum)}
-    ${statChart('Продажі в грошах: Європа і Україна, €', rows, [['revEu','Європа','var(--gold)'],['revUa','Україна','#2F5DA8']], statNum)}
-    ${statChart('Прихід і продажі по місяцях, кг', rows.map(r=>Object.assign({}, r, {sellKg:(r.outKg||0)+(r.smpKg||0)})), [['inKg','прихід','var(--red)'],['sellKg','продажі','var(--green)', r=>r.smpKg?` (у т.ч. пробники ${fmtKg(r.smpKg)} кг)`:'']], statNum)}
+    ${statChart('Продажі і маржа по місяцях, €', rows.filter(r=>r.month>=CHART_FROM), [['rev','продажі','var(--green)'],['margin','маржа','var(--gold)']], statNum)}
+    ${statChart('Продажі в грошах: Європа і Україна, €', rows.filter(r=>r.month>=CHART_FROM), [['revEu','Європа','var(--gold)'],['revUa','Україна','#2F5DA8']], statNum)}
+    ${statChart('Прихід і продажі по місяцях, кг', rows.filter(r=>r.month>=CHART_FROM).map(r=>Object.assign({}, r, {sellKg:(r.outKg||0)+(r.smpKg||0)})), [['inKg','прихід','var(--red)'],['sellKg','продажі','var(--green)', r=>r.smpKg?` (у т.ч. пробники ${fmtKg(r.smpKg)} кг)`:'']], statNum)}
     <div class="box"><h3>Помісячно</h3>
       <div class="tbl-wrap"><table class="t num">
         <thead><tr><th>Місяць</th><th>Внесено в базу, кг</th><th>Прихід, кг</th><th>Закупівля</th><th>Продажі, кг</th><th>Продажі, €</th><th>Собівартість</th><th>Доставка: витрати</th><th>Пробники, кг</th><th>Пробники, €</th><th>Маржа</th></tr></thead>
