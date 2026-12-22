@@ -10,15 +10,34 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
-<script>/* версія застосунку: адмін може перемкнути всіх на попередню (app/prev/) і назад */
+<script>/* ВЕРСІЇ ЗАСТОСУНКУ. Кожна версія лежить у app/v/<id>/, app/ — найновіша.
+   Працює та, яку вибрав адмін (app_settings.app_version): нова версія після заливки сама не вмикається.
+   ?test — адмін перевіряє версію, не вмикаючи її для інших (до закриття вкладки). */
+window.APP_VER = '2026-12-22-2';
+window.verLabel = function(id){ var m = /^(\d{4})-(\d{2})-(\d{2})(?:-(\d+))?$/.exec(String(id||'')); return m ? 'V' + m[3] + '/' + m[2] + '/' + m[1] + (m[4] ? '-' + m[4] : '') : String(id||''); };
+window.verUrl = function(id){ return '/app/v/' + id + '/'; };
 (function(){ try{
-  var PREV = /\/prev\//.test(location.pathname), k = Object.keys(localStorage).filter(function(x){ return /^sb-.*-auth-token$/.test(x); })[0];
+  var SK = 'sklad-test-ver';
+  if(/[?&]test\b/.test(location.search)) sessionStorage.setItem(SK, window.APP_VER);
+  window.APP_TEST = sessionStorage.getItem(SK) === window.APP_VER;
+  if(window.APP_TEST){
+    document.addEventListener('DOMContentLoaded', function(){
+      var bar = document.createElement('div');
+      bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:60;background:#FFD84D;color:#1A1208;border-radius:999px;padding:6px 8px 6px 14px;font:600 13px Inter,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.18);display:flex;gap:8px;align-items:center;white-space:nowrap';
+      bar.innerHTML = '<span>Перевірка ' + window.verLabel(window.APP_VER) + ' — для інших не ввімкнена</span>';
+      var x = document.createElement('button'); x.textContent = 'Вийти';
+      x.style.cssText = 'border:0;border-radius:999px;background:#4A2E1F;color:#fff;padding:6px 12px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer';
+      x.onclick = function(){ sessionStorage.removeItem(SK); location.replace('/app/'); };
+      bar.appendChild(x); document.body.appendChild(bar);
+    });
+    return;
+  }
+  var k = Object.keys(localStorage).filter(function(x){ return /^sb-.*-auth-token$/.test(x); })[0];
   var s = k && JSON.parse(localStorage.getItem(k)), tok = s && (s.access_token || (s.currentSession && s.currentSession.access_token));
   if(!tok) return;
-  fetch('https://yoxoqdigrfjkcfqwnjmj.supabase.co/rest/v1/app_settings?key=eq.app_channel&select=value', {headers:{apikey:'sb_publishable_hOxUT36SMVhShYKrycBLGQ_DVjU9WSk', Authorization:'Bearer '+tok}})
-    .then(function(r){ return r.ok ? r.json() : []; }).then(function(a){ var want = !!(a && a[0] && a[0].value === 'prev');
-      if(want && !PREV) location.replace('/app/prev/' + location.hash);
-      if(!want && PREV) location.replace('/app/' + location.hash); }).catch(function(){});
+  fetch('https://yoxoqdigrfjkcfqwnjmj.supabase.co/rest/v1/app_settings?key=eq.app_version&select=value', {headers:{apikey:'sb_publishable_hOxUT36SMVhShYKrycBLGQ_DVjU9WSk', Authorization:'Bearer '+tok}})
+    .then(function(r){ return r.ok ? r.json() : []; }).then(function(a){ var v = a && a[0] && a[0].value;
+      if(v && v !== window.APP_VER) location.replace(window.verUrl(v) + location.hash); }).catch(function(){});
 }catch(e){} })();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
@@ -519,6 +538,12 @@ nav.tabs .tabbtn[aria-current="true"] svg,nav.tabs [data-tab][aria-current="true
    як обрізана шухляда, половина екрана під ним порожня. */
 .panel.mini{top:6vh;bottom:auto;max-height:84vh;max-width:460px;border-radius:20px;padding:12px 14px 14px}
 .panel.pk{height:calc(94vh - 62px)}
+.vrow{display:flex;align-items:flex-start;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.vrow input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--primary)}
+.vrow .vtx{flex:1;min-width:0;font-size:14px}
+.vrow .vtx .sub{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.vrow .vtest{font-size:13px;font-weight:600;color:var(--gold-deep);white-space:nowrap}
+#verList{margin-bottom:10px}
 /* На телефоні vh — це висота БЕЗ панелей браузера, тож верх вікна ховався під
    адресним рядком разом із кнопками й хрестиком. dvh — видима висота зараз. */
 @supports (height:100dvh){
@@ -1549,6 +1574,12 @@ const PHRASES = {
     'Каталог':'Catalogo',
     'Кашемір':'Cashmere',
     'Клієнт':'Cliente',
+    'Застосувати для всіх':'Applica per tutti',
+    'Завантажуємо список версій…':'Caricamento delle versioni…',
+    'Перевірити':'Verifica',
+    'працює у всіх':'attiva per tutti',
+    'ця вкладка':'questa scheda',
+    'Ця версія вже працює у всіх':'Questa versione è già attiva per tutti',
     'Версія застосунку':'Versione dell\'app',
     'Перемкнути всіх на попередню версію':'Passa tutti alla versione precedente',
     'Точно перемкнути всіх на попередню?':'Passare davvero tutti alla precedente?',
@@ -2661,6 +2692,12 @@ const PHRASES = {
     'Каталог':'Catalogue',
     'Кашемір':'Cashmere',
     'Клієнт':'Customer',
+    'Застосувати для всіх':'Apply for everyone',
+    'Завантажуємо список версій…':'Loading versions…',
+    'Перевірити':'Check',
+    'працює у всіх':'live for everyone',
+    'ця вкладка':'this tab',
+    'Ця версія вже працює у всіх':'This version is already live for everyone',
     'Версія застосунку':'App version',
     'Перемкнути всіх на попередню версію':'Switch everyone to the previous version',
     'Точно перемкнути всіх на попередню?':'Really switch everyone to the previous one?',
@@ -4347,7 +4384,7 @@ async function hydrate(opts) {
       : (au.data || []).map(a => ({ id: a.id, sku: a.sku_id, act: a.act, text: a.text, who: a.created_by, at: a.created_at })),
     debug: ((st && st.data) || []).some(r => r.key === 'debug_mode' && r.value === true),
     eco: ((st && st.data) || []).some(r => r.key === 'eco_mode' && r.value === true),
-    appCh: ((st && st.data) || []).some(r => r.key === 'app_channel' && r.value === 'prev') ? 'prev' : 'new',
+    appVer: ((((st && st.data) || []).find(r => r.key === 'app_version')) || {}).value || '',
     lastBackup: ((((st && st.data) || []).find(r => r.key === 'last_backup')) || {}).value || null,
     limits: Object.fromEntries(((st && st.data) || [])
       .filter(r => r.key === 'storage_limit_mb' || r.key === 'db_limit_mb')
@@ -4358,7 +4395,7 @@ async function hydrate(opts) {
   S.reserves.forEach(o => { const yy = orderYY(o); S.orderSeqByYear[yy] = Math.max(S.orderSeqByYear[yy] || 0, o.no || 0); });
 
   /* адмін перемкнув усіх на попередню версію — ця вкладка теж іде туди */
-  if (S.appCh === 'prev' && !/\/prev\//.test(location.pathname)) { location.replace('/app/prev/' + location.hash); return; }
+  if (S.appVer && S.appVer !== window.APP_VER && !window.APP_TEST) { location.replace(window.verUrl(S.appVer) + location.hash); return; }   // адмін вибрав іншу версію
   /* Відсікаємо чужі заявки одразу після завантаження — далі жоден список,
      жодна дебіторка й жоден експорт про них уже не знає. Нумерація заявок
      рахується до фільтра, інакше клієнт почав би видавати номери з одиниці. */
@@ -4810,7 +4847,7 @@ function drawGrpBtn(){
   const all = CAT_GRP.length === GROUPS.length;
   const lbl = document.getElementById('grpLbl');
   if(lbl) lbl.textContent = all ? 'Група' : CAT_GRP.length === 1 ? GRP_NAME[CAT_GRP[0]] : 'Групи: ' + CAT_GRP.length;
-  const btn = document.getElementById('grpBtn'); if(btn) btn.classList.toggle('pick', !all);
+  /* без виділення — у тому ж стилі, що й «Прайс» і склади */
   const menu = document.getElementById('grpMenu');
   if(menu) menu.innerHTML = GROUPS.map(([c, n]) => `<label><input type="checkbox" data-grpf="${c}" ${CAT_GRP.includes(c)?'checked':''}>${n}</label>`).join('');
 }
@@ -7456,8 +7493,9 @@ function openSettings(){
       <button class="btn ${S.debug?'out':'ghost'}" data-debug="${S.debug?'off':'on'}" style="width:100%">${S.debug?'Вимкнути режим налагодження':'Увімкнути режим налагодження'}</button>
     </div>`:''}
     ${me().role==='admin'?`<div class="box"><h3>Версія застосунку</h3>
-      <p class="hint" style="margin:0 0 8px">Зараз у всіх — нова версія. Якщо після оновлення щось не працює, перемкніть усіх на попередню (ту, що була до останнього оновлення): у кожного вона відкриється сама за хвилину або після оновлення сторінки. Коли нову виправимо — поверніть її кнопкою «Повернути нову версію» вгорі попередньої.</p>
-      <button class="btn ghost" data-appch="prev" style="width:100%">Перемкнути всіх на попередню версію</button>
+      <p class="hint" style="margin:0 0 8px">Усі працюють у версії з галочкою. Нова версія після заливки сама не вмикається: спершу «Перевірити» (відкриється лише у вас), потім поставте галочку й «Застосувати» — у кожного вона відкриється сама за хвилину або після оновлення сторінки.</p>
+      <div id="verList"><p class="hint" style="margin:0 0 8px">Завантажуємо список версій…</p></div>
+      <button class="btn ghost" data-verapply style="width:100%">Застосувати для всіх</button>
     </div>`:''}
     ${me().role==='admin'?`<div class="box"><h3>Економ-режим</h3>
       <p class="hint" style="margin:0 0 8px">${S.eco
@@ -7469,9 +7507,11 @@ function openSettings(){
     <div class="box"><h3>Ви в системі</h3>
       <div class="urow">${avatar(me(),'big')}<div style="flex:1;min-width:0"><b>${esc(me().name)}</b><div class="sub" style="color:var(--muted);font-size:13px">${esc(loginOf(ME?ME.email:''))} · <span>${ROLE[roleKey(me())]}</span></div></div></div>
       <button class="btn ghost" id="logoutBtn" style="width:100%;margin-top:8px">Вийти</button>
+      <p class="hint" style="margin:8px 0 0;text-align:center">Версія ${esc(window.verLabel(window.APP_VER))}</p>
     </div></div>`);
   rmArm=null;
   if(can('fin')) drawUsage();
+  if(me().role==='admin') drawVerList();
 }
 /* Доступи створює Edge Function invite-user (працює під service_role).
    Пошта не використовується: логін перетворюється на службову адресу. */
@@ -8195,12 +8235,29 @@ function armed(btn, key, label){
   return false;
 }
 
-async function setAppChannel(btn, v){
-  if(v === 'prev' && !armed(btn, 'appch', 'Точно перемкнути всіх на попередню?')) return;
+/* список версій — app/versions.json (оновлюється з кожною заливкою) */
+async function drawVerList(){
+  const box = $('#verList'); if(!box) return;
+  let list = [];
+  try{ const r = await fetch('/app/versions.json', {cache:'no-store'}); if(r.ok) list = await r.json(); }catch(e){}
+  if(!Array.isArray(list) || !list.length) list = [{id: window.APP_VER, note: ''}];
+  const active = S.appVer || list[0].id;
+  if(!$('#verList')) return;
+  $('#verList').innerHTML = list.map(v => `<label class="vrow"><input type="radio" name="appver" value="${esc(v.id)}" ${v.id===active?'checked':''}>
+      <span class="vtx"><b>${esc(window.verLabel(v.id))}</b>${v.id===active?' <span class="chip free">працює у всіх</span>':''}${v.id===window.APP_VER?' <span class="chip">ця вкладка</span>':''}${v.note?`<span class="sub">${esc(v.note)}</span>`:''}</span>
+      ${v.id===active?'':`<a class="vtest" href="${window.verUrl(v.id)}?test" target="_blank" rel="noopener">Перевірити</a>`}</label>`).join('');
+}
+async function applyVer(btn){
+  const r = document.querySelector('input[name=appver]:checked'); if(!r) return;
+  const v = r.value;
+  if(v === (S.appVer || '') ){ toast('Ця версія вже працює у всіх'); return; }
+  if(!armed(btn, 'appver', 'Точно ввімкнути ' + window.verLabel(v) + ' для всіх?')) return;
   purgeArm = null;
-  const { error } = await db.from('app_settings').upsert({ key:'app_channel', value: v, updated_by: S.current });
-  if(error){ console.warn('app_channel', error); toast('Не вдалося перемкнути версію.'); return; }
-  location.replace(v === 'prev' ? '/app/prev/' : '/app/');
+  const { error } = await db.from('app_settings').upsert({ key:'app_version', value: v, updated_by: S.current });
+  if(error){ console.warn('app_version', error); toast('Не вдалося перемкнути версію.'); return; }
+  S.appVer = v;
+  if(v !== window.APP_VER){ sessionStorage.removeItem('sklad-test-ver'); location.replace(window.verUrl(v)); }
+  else { toast(window.verLabel(v) + ' тепер працює у всіх'); drawVerList(); }
 }
 async function setEco(on){
   const { error } = await db.from('app_settings').upsert({ key:'eco_mode', value: on, updated_by: S.current });
@@ -9792,7 +9849,7 @@ document.addEventListener('click', e=>{
   if(d.plsw){ setPriceList(d.plsw); return; }
   if(d.odpl){ setOdPl(d.odpl); return; }
   if(d.eco){ setEco(d.eco==='on'); return; }
-  if(d.appch){ setAppChannel(t, d.appch); return; }
+  if(d.verapply!==undefined){ applyVer(t); return; }
   if(d.opurge){ purgeOrder(t, d.opurge); return; }
   if(d.purgeuser){ purgeUser(t, d.purgeuser); return; }
   if('setpass' in d){ setPass(); return; }
