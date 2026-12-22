@@ -10,6 +10,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+<script>/* версія застосунку: адмін може перемкнути всіх на попередню (app/prev/) і назад */
+(function(){ try{
+  var PREV = /\/prev\//.test(location.pathname), k = Object.keys(localStorage).filter(function(x){ return /^sb-.*-auth-token$/.test(x); })[0];
+  var s = k && JSON.parse(localStorage.getItem(k)), tok = s && (s.access_token || (s.currentSession && s.currentSession.access_token));
+  if(!tok) return;
+  fetch('https://yoxoqdigrfjkcfqwnjmj.supabase.co/rest/v1/app_settings?key=eq.app_channel&select=value', {headers:{apikey:'sb_publishable_hOxUT36SMVhShYKrycBLGQ_DVjU9WSk', Authorization:'Bearer '+tok}})
+    .then(function(r){ return r.ok ? r.json() : []; }).then(function(a){ var want = !!(a && a[0] && a[0].value === 'prev');
+      if(want && !PREV) location.replace('/app/prev/' + location.hash);
+      if(!want && PREV) location.replace('/app/' + location.hash); }).catch(function(){});
+}catch(e){} })();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -218,7 +228,13 @@ header.top{position:sticky;top:0;z-index:5;background:var(--surface);padding:8px
 .usites label{display:flex;align-items:center;gap:5px;color:var(--ink)}
 .usites input{width:15px;height:15px;accent-color:var(--primary)}
 .siteWrap{position:relative;flex:none}
-.sitebtn{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 10px;font-size:13px;color:var(--ink);max-width:190px}
+.sitebtn{display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 9px;font-size:13px;color:var(--ink);max-width:150px}
+#siteBtn .nm{max-width:64px}
+#grpWrap{margin-left:-2px}
+#grpBtn .nm{max-width:90px}
+#grpMenu{left:0;right:auto}
+.brand #catSum .cs1,.brand #catSum .cs3{overflow:hidden;text-overflow:ellipsis}
+@media (max-width:440px){#siteBtn>svg:last-child,#grpBtn>svg:last-child{display:none}#siteBtn,#grpBtn{padding:6px 8px}}
 .sitebtn .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sitebtn.pick{border-color:var(--primary);color:var(--primary);font-weight:600}
 .sitemenu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 20px rgba(26,18,8,.16);padding:6px;min-width:200px}
@@ -864,6 +880,12 @@ nav.tabs .tabbtn[aria-current="true"] svg,nav.tabs [data-tab][aria-current="true
 .odl-h .rmc{border:1px solid var(--line);background:var(--surface);border-radius:6px;color:var(--red);width:30px;height:30px;font-size:18px;flex:none}
 .odl-f{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
 .odl-f.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.odl-f.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.odl-f.one{grid-template-columns:minmax(0,1fr)}
+.pgrp{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.pgrp button{border:0;background:none;padding:7px 14px;border-radius:999px;font-size:14px;font-weight:600;color:var(--ink)}
+.pgrp button.on{background:var(--gold);color:#fff}
+.chip.grp{background:var(--indigo-soft);color:var(--gold-deep)}
 .odl-f label{font-size:12px;color:var(--muted)}
 .odl-f input{display:block;width:100%;margin-top:2px;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:9px 8px;color:var(--ink)}
 .pick{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px;color:var(--ink)}
@@ -1094,6 +1116,14 @@ body.locked > header, body.locked > main, body.locked > nav{filter:blur(3px);poi
         </button>
         <div class="sitemenu" id="siteMenu" hidden></div>
       </div>
+      <div class="siteWrap" id="grpWrap" style="display:none">
+        <button class="sitebtn" id="grpBtn" aria-expanded="false" aria-haspopup="true" title="Група товару">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
+          <span class="nm" id="grpLbl">Група</span>
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="sitemenu" id="grpMenu" hidden></div>
+      </div>
       <span class="tgap" aria-hidden="true"></span>
       <div class="hdd" id="plSw" hidden></div>
       <div class="hdd" id="langDd"></div>
@@ -1196,7 +1226,7 @@ const I18N = {
     'sku.buy':'Закупівля', 'sku.sell':'Продаж', 'sku.markup':'Націнка',
     'sku.in':'Прихід', 'sku.adj':'Коригування залишків',
     'sku.edit':'Коригування', 'sku.label':'Етикетка для друку (PDF)',
-    'sku.hist':'Історія по цьому SKU', 'unit.kg':'кг', 'unit.cn':'к',
+    'sku.hist':'Історія по цьому SKU', 'unit.kg':'кг', 'unit.cn':'к', 'unit.pc':'шт',
     'sku.cones':'конусів', 'sku.from':'від', 'sku.editcost':'Змінити ціни закупівлі',
     'sku.editsale':'Змінити ціну продажу', 'close':'Закрити',
     'sku.copy':'Копія',
@@ -1225,7 +1255,7 @@ const I18N = {
     'sku.buy':'Acquisto', 'sku.sell':'Vendita', 'sku.markup':'Ricarico',
     'sku.in':'Carico', 'sku.adj':'Rettifica giacenza',
     'sku.edit':'Modifica', 'sku.label':'Etichetta da stampare (PDF)',
-    'sku.hist':'Storico di questo SKU', 'unit.kg':'kg', 'unit.cn':'coni',
+    'sku.hist':'Storico di questo SKU', 'unit.kg':'kg', 'unit.cn':'coni', 'unit.pc':'pz',
     'sku.cones':'coni', 'sku.from':'dal', 'sku.editcost':"Modifica prezzi d'acquisto",
     'sku.editsale':'Modifica prezzo di vendita', 'close':'Chiudi',
     'sku.copy':'Copia',
@@ -1254,7 +1284,7 @@ const I18N = {
     'sku.buy':'Purchase', 'sku.sell':'Sale', 'sku.markup':'Markup',
     'sku.in':'Goods in', 'sku.adj':'Stock adjustment',
     'sku.edit':'Edit', 'sku.label':'Label for printing (PDF)',
-    'sku.hist':'History for this SKU', 'unit.kg':'kg', 'unit.cn':'cones',
+    'sku.hist':'History for this SKU', 'unit.kg':'kg', 'unit.cn':'cones', 'unit.pc':'pcs',
     'sku.cones':'cones', 'sku.from':'from', 'sku.editcost':'Change purchase prices',
     'sku.editsale':'Change sale price', 'close':'Close',
     'sku.copy':'Copy',
@@ -1517,6 +1547,20 @@ const PHRASES = {
     'Каталог':'Catalogo',
     'Кашемір':'Cashmere',
     'Клієнт':'Cliente',
+    'Версія застосунку':'Versione dell\'app',
+    'Перемкнути всіх на попередню версію':'Passa tutti alla versione precedente',
+    'Точно перемкнути всіх на попередню?':'Passare davvero tutti alla precedente?',
+    'Фактично штук':'Pezzi effettivi',
+    'Група товару':'Gruppo prodotto',
+    'Група':'Gruppo',
+    'Групи:':'Gruppi:',
+    'Бобіни':'Coni',
+    'Мотки':'Matasse',
+    'Клубки':'Gomitoli',
+    'Аксесуари':'Accessori',
+    'Штук':'Pezzi',
+    'Назва':'Nome',
+    'Вкажіть назву.':'Indicate il nome.',
     'Внесено в базу, кг':'Caricato nel database, kg',
     'Внесено в базу, €':'Caricato nel database, €',
     'Внесено в базу — наявний асортимент, занесений до 1 грудня 2026 р. Це не закупівля, тому в прихід і на графік не йде.':'Caricato nel database: assortimento esistente inserito prima del 1° dicembre 2026. Non è un acquisto, quindi non rientra nel carico né nel grafico.',
@@ -2615,6 +2659,20 @@ const PHRASES = {
     'Каталог':'Catalogue',
     'Кашемір':'Cashmere',
     'Клієнт':'Customer',
+    'Версія застосунку':'App version',
+    'Перемкнути всіх на попередню версію':'Switch everyone to the previous version',
+    'Точно перемкнути всіх на попередню?':'Really switch everyone to the previous one?',
+    'Фактично штук':'Actual pieces',
+    'Група товару':'Product group',
+    'Група':'Group',
+    'Групи:':'Groups:',
+    'Бобіни':'Cones',
+    'Мотки':'Hanks',
+    'Клубки':'Balls',
+    'Аксесуари':'Accessories',
+    'Штук':'Pieces',
+    'Назва':'Name',
+    'Вкажіть назву.':'Enter the name.',
     'Внесено в базу, кг':'Entered into database, kg',
     'Внесено в базу, €':'Entered into database, €',
     'Внесено в базу — наявний асортимент, занесений до 1 грудня 2026 р. Це не закупівля, тому в прихід і на графік не йде.':'Entered into database: existing stock entered before 1 December 2026. It is not a purchase, so it is not counted as goods in or shown on the chart.',
@@ -4020,7 +4078,7 @@ function fromSku(r, costs) {
   return {
     id: r.id, maker: r.maker, art: r.art, color: r.color || '', hex: r.hex || '',
     meter: r.meter || '', code: r.code, comp: r.comp || [], sale: +r.sale || 0,
-    site: r.site || 'sg',
+    site: r.site || 'sg', grp: r.grp || '',
     note: r.note || '', shelf: r.shelf || '', photos: r.photos || [], deleted: r.deleted,
     createdBy: r.created_by, created: r.created_at,
     costs: cs.map(c => ({ id: c.id, price: c.price, date: c.date })),
@@ -4031,7 +4089,7 @@ const skuRowDb = s => ({
   id: s.id, maker: s.maker, art: s.art, color: s.color || null, hex: s.hex || null,
   meter: s.meter || null, code: s.code, comp: s.comp || [], sale: +s.sale || 0,
   site: siteOf(s),
-  note: s.note || null, ...(SHELF_COL ? { shelf: s.shelf || null } : {}), photos: (s.photos || []).filter(p => !p.startsWith('data:')),
+  note: s.note || null, ...(SHELF_COL ? { shelf: s.shelf || null } : {}), ...(GRP_COL ? { grp: grpOf(s) } : {}), photos: (s.photos || []).filter(p => !p.startsWith('data:')),
   deleted: !!s.deleted, deleted_at: s.deletedAt || null, deleted_by: s.deletedBy || null,
   created_by: s.createdBy || S.current || null
 });
@@ -4266,6 +4324,7 @@ async function hydrate(opts) {
   // стовпець прайсу з'являється після SQL 25 — до того його не надсилаємо, щоб не зламати збереження
   if ((or_.data || []).length) PL_COL = 'price_list' in or_.data[0];
   if ((sk.data || []).length) SHELF_COL = 'shelf' in sk.data[0];
+  if ((sk.data || []).length) GRP_COL = 'grp' in sk.data[0];
   if ((pf.data || []).length) STORE_COL = 'store' in pf.data[0];
   TG = new Map(((tg && !tg.error && tg.data) || []).map(r => [String(r.code || '').trim().toUpperCase(), r.posted_at]));
   REC = new Map(((rc && !rc.error && rc.data) || []).filter(r => +r.rec > 0)
@@ -4286,6 +4345,7 @@ async function hydrate(opts) {
       : (au.data || []).map(a => ({ id: a.id, sku: a.sku_id, act: a.act, text: a.text, who: a.created_by, at: a.created_at })),
     debug: ((st && st.data) || []).some(r => r.key === 'debug_mode' && r.value === true),
     eco: ((st && st.data) || []).some(r => r.key === 'eco_mode' && r.value === true),
+    appCh: ((st && st.data) || []).some(r => r.key === 'app_channel' && r.value === 'prev') ? 'prev' : 'new',
     lastBackup: ((((st && st.data) || []).find(r => r.key === 'last_backup')) || {}).value || null,
     limits: Object.fromEntries(((st && st.data) || [])
       .filter(r => r.key === 'storage_limit_mb' || r.key === 'db_limit_mb')
@@ -4295,6 +4355,8 @@ async function hydrate(opts) {
   S.skus.forEach(x => { x.comp = x.comp || []; (x.comp).forEach(c => { if (!FIBER_TYPE[c.f] && !S.customFibers.includes(c.f)) S.customFibers.push(c.f); }); });
   S.reserves.forEach(o => { const yy = orderYY(o); S.orderSeqByYear[yy] = Math.max(S.orderSeqByYear[yy] || 0, o.no || 0); });
 
+  /* адмін перемкнув усіх на попередню версію — ця вкладка теж іде туди */
+  if (S.appCh === 'prev' && !/\/prev\//.test(location.pathname)) { location.replace('/app/prev/' + location.hash); return; }
   /* Відсікаємо чужі заявки одразу після завантаження — далі жоден список,
      жодна дебіторка й жоден експорт про них уже не знає. Нумерація заявок
      рахується до фільтра, інакше клієнт почав би видавати номери з одиниці. */
@@ -4706,8 +4768,10 @@ function drawSiteBtn(){
   wrap.style.display = allow.length > 1 ? '' : 'none';
   if(allow.length < 2) return;
   const v = viewSites();
+  const btn0 = document.getElementById('siteBtn');
   const lbl = document.getElementById('siteLbl');
-  if(lbl) lbl.textContent = v.length === allow.length && allow.length > 1 ? 'Усі склади' : v.map(siteTag).join(' · ');
+  if(lbl) lbl.textContent = v.length === allow.length && allow.length > 1 ? 'Усі' : v.map(c => c.toUpperCase()).join(' · ');
+  if(btn0) btn0.title = v.map(c => SITE_NAME[c]).join(' · ');
   const btn = document.getElementById('siteBtn');
   if(btn) btn.classList.toggle('pick', v.length < allow.length);
   const menu = document.getElementById('siteMenu');
@@ -4734,7 +4798,35 @@ function pickSite(code, on){
 document.addEventListener('click', e => {
   const w = document.getElementById('siteWrap');
   if(w && !w.contains(e.target)) toggleSiteMenu(false);
+  const g = document.getElementById('grpWrap');
+  if(g && !g.contains(e.target)) toggleGrpMenu(false);
 }, true);
+/* ---------- група товару в шапці (лише каталог) ---------- */
+function drawGrpBtn(){
+  const wrap = document.getElementById('grpWrap'); if(!wrap) return;
+  wrap.style.display = tab === 'catalog' ? '' : 'none';
+  const all = CAT_GRP.length === GROUPS.length;
+  const lbl = document.getElementById('grpLbl');
+  if(lbl) lbl.textContent = all ? 'Група' : CAT_GRP.length === 1 ? GRP_NAME[CAT_GRP[0]] : 'Групи: ' + CAT_GRP.length;
+  const btn = document.getElementById('grpBtn'); if(btn) btn.classList.toggle('pick', !all);
+  const menu = document.getElementById('grpMenu');
+  if(menu) menu.innerHTML = GROUPS.map(([c, n]) => `<label><input type="checkbox" data-grpf="${c}" ${CAT_GRP.includes(c)?'checked':''}>${n}</label>`).join('');
+}
+function toggleGrpMenu(open){
+  const menu = document.getElementById('grpMenu'), btn = document.getElementById('grpBtn');
+  if(!menu) return;
+  const show = open === undefined ? menu.hidden : open;
+  menu.hidden = !show;
+  if(btn) btn.setAttribute('aria-expanded', show ? 'true' : 'false');
+}
+function pickGrp(code, on){
+  let v = CAT_GRP.slice();
+  if(on){ if(!v.includes(code)) v.push(code); } else v = v.filter(x => x !== code);
+  if(!v.length){ v = [code]; toast('Хоча б одна група має лишатися вибраною'); }
+  CAT_GRP = GROUPS.map(g => g[0]).filter(g => v.includes(g));
+  try{ localStorage.setItem('sklad-grp', JSON.stringify(CAT_GRP)); }catch(e){}
+  drawGrpBtn(); render();
+}
 
 /* Кнопка «донизу» — лише в каталозі й лише поки до кінця списку ще далеко. */
 function syncToBottom(){
@@ -5108,7 +5200,7 @@ const recChip = (x, sale) => { const r = recOf(x); return r
 const recTile = (x, sale) => { const r = recOf(x); return r
   ? `<a class="pt rec${recDiff(sale, r) ? ' diff' : ''}" href="https://t.me/yarns_italia/${encodeURIComponent(r.post || '')}" target="_blank" rel="noopener" title="Відкрити пост на каналі України"><b>Рекомендована</b><div class="v">${fmtEur(recVal(r))}<small>/${t('unit.kg')}</small></div><b>${PRICE_LIST === 'ua' ? '<span>канал Україна</span>' : `<span>Україна</span> ${fmtEur(r.ua)} + 25%`}</b></a>` : ''; };
 const shelfOf = x => (x && x.shelf && !isClient()) ? x.shelf : '';
-const compCol = (x, shelf) => `<div class="ccol many${shelf?' hs':''}">${shelf?`<span class="sshelf">Стелаж № <b>${esc(shelf)}</b></span>`:''}${(x.comp||[]).length?compSorted(x.comp).map(c=>`<span><b>${fmtPctC(c.p)}%</b> ${esc(c.f)}</span>`).join(''):'<span class="cna">склад —</span>'}</div>`;
+const compCol = (x, shelf) => `<div class="ccol many${shelf?' hs':''}">${shelf?`<span class="sshelf">Стелаж № <b>${esc(shelf)}</b></span>`:''}${(x.comp||[]).length?compSorted(x.comp).map(c=>`<span><b>${fmtPctC(c.p)}%</b> ${esc(c.f)}</span>`).join(''):(grpOf(x)==='acc'?'':'<span class="cna">склад —</span>')}</div>`;
 /* ---------- склади (локації) ----------
    Картка SKU і заявка належать одному складу. Товар «переїжджає» окремою
    операцією переміщення, яка знімає кілограми з картки одного складу й
@@ -5142,6 +5234,22 @@ function setViewSites(v){
 const seesSite = code => viewSites().includes(code);
 const siteTag = code => SITE_NAME[code] || SITE_NAME.sg;
 
+/* ---------- група товару (SQL 41: skus.grp) ----------
+   Бобіни й мотки рахуються в кг (як досі), клубки й аксесуари — у штуках:
+   кількість штук лежить у тих самих полях kg (ops, order_lines), ціна — €/шт.
+   Без стовпця в базі: усе — бобіни, крім артикулів «… in Hanks» (мотки). */
+const GROUPS = [['bob','Бобіни'],['mot','Мотки'],['klu','Клубки'],['acc','Аксесуари']];
+const GRP_NAME = Object.fromEntries(GROUPS);
+let GRP_COL = false;
+const grpOf = x => (x && GRP_NAME[x.grp]) ? x.grp : (/\bin\s*hanks?\b/i.test(String((x && x.art) || '')) ? 'mot' : 'bob');
+const isPcs = x => { const g = grpOf(x); return g === 'klu' || g === 'acc'; };
+const uOf = x => isPcs(x) ? t('unit.pc') : t('unit.kg');
+const fmtQ = (x, v) => isPcs(x) ? fmtN(v || 0) : fmtKg(v);
+const hasCn = x => grpOf(x) === 'bob';          // конуси — лише в бобін
+const qtyTxt = (x, kg, cn) => isPcs(x) ? `${fmtN(kg || 0)} ${t('unit.pc')}` : hasCn(x) ? `${fmtKg(kg)} ${t('unit.kg')} / ${fmtN(cn)} ${t('unit.cn')}` : `${fmtKg(kg)} ${t('unit.kg')}`;
+let CAT_GRP = (() => { try{ const v = JSON.parse(localStorage.getItem('sklad-grp') || 'null');
+  if(Array.isArray(v) && v.filter(g => GRP_NAME[g]).length) return v.filter(g => GRP_NAME[g]); }catch(e){} return GROUPS.map(g => g[0]); })();
+let PICK_GRP = '';                     // підбір у заявку: '' — усі групи
 const allLiveSkus = () => S.skus.filter(x=>!x.deleted);              // усі склади
 const liveSkus = () => S.skus.filter(x=>!x.deleted && seesSite(siteOf(x)));
 const skuById = id => S.skus.find(s=>s.id===id);
@@ -5241,6 +5349,7 @@ function render(){
   $('#catFilters').style.display = tab==='catalog' ? 'flex' : 'none';
   { const ex = $('#cfExport'); if(ex) ex.style.display = (isClient() || ecoLock()) ? 'none' : ''; }
   document.body.classList.toggle('oncat', tab==='catalog');
+  drawGrpBtn();
   $('#orderBar').style.display = (tab==='reserves' || tab==='shopres' || tab==='chat') ? 'flex' : 'none';
   { // чат з клієнтами магазину — кнопка в рядку «Архів» вкладки «Заявки магазин»
     const cb = $('#chatBtn'), onC = tab==='chat';
@@ -5502,6 +5611,7 @@ function viewCatalog(){
     // порядок каталогу — за номером штрихкода від меншого до більшого:
     // саме так картки заводили, і так їх шукають на полиці
     .sort((x,y) => (codeNum(x.code) - codeNum(y.code)) || String(x.code||'').localeCompare(String(y.code||'')));
+  if(!jump && CAT_GRP.length < GROUPS.length) list = list.filter(s => CAT_GRP.includes(grpOf(s)));
   const noCost = catF.nocost && can('fin'), noSale = catF.nosale && can('fin');
   if(noCost || noSale) list = list.filter(s => (noCost && !costInfo(s).price) || (noSale && !(+s.sale)));
   /* фільтри під баром; при переході за штрихкодом не діють — показуємо всіх сусідів */
@@ -5519,8 +5629,8 @@ function viewCatalog(){
   const LIDX = levelIndex();
   /* є пошук чи фільтр — підсумок рахуємо по відфільтрованих позиціях: «39 / 300 SKU» */
   const allN = liveSkus().length;
-  const filtered = !jump && (!!q || noCost || noSale || catF.pick || CF_KEYS.some(k => catF[k].length));
-  (filtered ? list : liveSkus()).forEach(s=>{const l=levels(s.id, LIDX); totKg+=l.kg; totFree+=l.fk;});
+  const filtered = !jump && (!!q || noCost || noSale || catF.pick || CAT_GRP.length < GROUPS.length || CF_KEYS.some(k => catF[k].length));
+  (filtered ? list : liveSkus()).forEach(s=>{ if(isPcs(s)) return; const l=levels(s.id, LIDX); totKg+=l.kg; totFree+=l.fk;});   // штуки до кг не додаємо
   const nTxt = filtered ? `${list.length} / ${allN}` : String(allN);
   /* підсумок закріплений у шапці під пошуком — видно, хоч куди прокрутив каталог.
      Клієнтові лише вільне: із «на складі» мінус «вільно» він вирахував би резерв. */
@@ -5545,18 +5655,19 @@ function viewCatalog(){
           <div class="sinfo">
             <div>${s.maker?`Brand: ${esc(s.maker)}`:''}</div>
             <div>${s.color?`Color: ${esc(s.color)}`:''}</div>
-            <div>Art.: ${esc(s.art)}</div>
+            <div>${grpOf(s)==='acc' ? `<b>${esc(s.art)}</b>` : `Art.: ${esc(s.art)}`}</div>
             <div class="snm"><span>${s.meter?esc(nmText(s.meter)):''}</span>${s.code?`<span class="sbc">${tgMark(s)}${esc(s.code)}</span>`:''}</div>
             ${compCol(s, shelfOf(s))}
           </div>
         </div>
         <div class="scol">${thumbHtml(s,'thumb sthumb')}${can('delsku')?`<span class="delsku ${Math.abs(l.kg)<0.001&&l.cn===0&&l.rk<0.001?'':'off'}" role="button" tabindex="0" data-delsku="${s.id}" aria-label="${t('cat.del')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></span>`:''}</div>
           <div class="levels num slevels">
-            ${seeSale()?`<span class="chip sale${PRICE_LIST==='ua'&&pr.src==='прайс Україна'?' ua':''}">${t('cat.sale')} ${pr.sale?fmtEur(pr.sale)+'/'+t('unit.kg'):'—'}</span>`:''}
+            ${seeSale()?`<span class="chip sale${PRICE_LIST==='ua'&&pr.src==='прайс Україна'?' ua':''}">${t('cat.sale')} ${pr.sale?fmtEur(pr.sale)+'/'+uOf(s):'—'}</span>`:''}
             ${seeSale() ? recChip(s, pr.sale) : ''}
-            <span class="chip free">${t('cat.free')} ${fmtKg(l.fk)} ${t('unit.kg')} / ${fmtN(l.fc)} ${t('unit.cn')}</span>
+            <span class="chip free">${t('cat.free')} ${qtyTxt(s, l.fk, l.fc)}</span>
+            ${grpOf(s)!=='bob'?`<span class="chip grp">${GRP_NAME[grpOf(s)]}</span>`:''}
             ${viewSites().length>1?`<span class="chip site">${esc(siteTag(siteOf(s)))}</span>`:''}
-            ${l.rk>0&&!isClient()?`<span class="chip resv">${t('cat.resv')} ${fmtKg(l.rk)} ${t('unit.kg')}</span>`:''}
+            ${l.rk>0&&!isClient()?`<span class="chip resv">${t('cat.resv')} ${fmtQ(s, l.rk)} ${uOf(s)}</span>`:''}
           </div>
       </button>`;
     }).join('') : `<div class="empty">${q||noCost||noSale||catF.pick?t('cat.none'):t('cat.empty')}</div>`}
@@ -5861,7 +5972,7 @@ function skuIdHtml(x, extra, bc){
   return `<div class="sid">
     <div>${x.maker?`Brand: ${esc(x.maker)}`:''}</div>
     <div>${x.color?`Color: ${esc(x.color)}`:''}</div>
-    <div>Art.: ${esc(x.art||'')}</div>
+    <div>${grpOf(x)==='acc' ? `<b>${esc(x.art||'')}</b>` : `Art.: ${esc(x.art||'')}`}</div>
     ${bc ? `<div class="snm"><span>${x.meter?esc(nmText(x.meter)):''}</span>${x.code?`<span class="sbc">${tgMark(x)}${esc(x.code)}</span>`:''}</div>`   // штрихкод праворуч у рядку Nm, як у каталозі
          : `<div>${x.meter?esc(nmText(x.meter)):''}</div>`}
     ${compCol(x, bc ? shelfOf(x) : '')}
@@ -5880,7 +5991,7 @@ const lq = li => Math.max(0, Math.round(((li.shipKg ?? li.kg) - (+li.retKg||0))*
 const lc = li => Math.max(0, (li.shipCones ?? li.cones) - (+li.retCones||0));
 const oRetKg = o => o.lines.reduce((t,li)=>t+(+li.retKg||0),0);
 const hasRet = o => o.lines.some(li=>+li.retKg>0||+li.retCones>0);
-const oKg = o => o.lines.reduce((t,li)=>t+lq(li),0);
+const oKg = o => o.lines.reduce((t,li)=>t+(isPcs(skuById(li.sku))?0:lq(li)),0);   // штуки у вагу не входять
 const oCn = o => o.lines.reduce((t,li)=>t+lc(li),0);
 const oSum = o => o.lines.reduce((t,li)=>t+(li.sample?0:lq(li)*li.price),0);
 const oDeliv = o => +o.delivery || 0;
@@ -6171,7 +6282,7 @@ function viewReserves(){
 }
 function lineHtml(o, li, i){
   const s=skuById(li.sku)||{};
-  return `<div class="oli"><div class="odl-h"><span class="lno">${i+1}</span>${skuRowZ(s)}</div><div class="sub num oliq">${fmtKg(lq(li))} кг / ${fmtN(lc(li))} к${li.sample?' · <span class="stg st-sample">пробник</span>':(seeSale()?` · ${fmtEur(li.price)}/кг = <b>${fmtEur(lq(li)*li.price)}</b>`:'')}</div></div>`;
+  return `<div class="oli"><div class="odl-h"><span class="lno">${i+1}</span>${skuRowZ(s)}</div><div class="sub num oliq">${qtyTxt(s, lq(li), lc(li))}${li.sample?' · <span class="stg st-sample">пробник</span>':(seeSale()?` · ${fmtEur(li.price)}/${uOf(s)} = <b>${fmtEur(lq(li)*li.price)}</b>`:'')}</div></div>`;
 }
 function orderActions(o){
   if(isArch(o)) return can('fin') && o.archivedAt && o.status==='shipped' ? [`<button class="btn small ghost" data-ounarc="${o.id}">Повернути до списку</button>`] : [];
@@ -6289,7 +6400,7 @@ function syncOD(){
 function drawOrderEditor(err){
   const o=OD.id?oById(OD.id):null;
   const clients=[...new Set([...S.reserves.map(x=>x.client),...S.ops.filter(x=>x.type==='out').map(x=>x.party)].filter(Boolean))];
-  const tot = OD.lines.reduce((t,li)=>{ const kg=parseFloat(li.kg)||0, c=parseInt(li.cones)||0, p=li.sample?0:(parseFloat(li.price)||0); return {kg:t.kg+kg,cn:t.cn+c,sum:t.sum+kg*p}; },{kg:0,cn:0,sum:0});
+  const tot = OD.lines.reduce((t,li)=>{ const kg=parseFloat(li.kg)||0, c=parseInt(li.cones)||0, p=li.sample?0:(parseFloat(li.price)||0), pc=isPcs(skuById(li.sku)); return {kg:t.kg+(pc?0:kg),pc:t.pc+(pc?kg:0),cn:t.cn+c,sum:t.sum+kg*p}; },{kg:0,pc:0,cn:0,sum:0});
   openSheet(`${head('Заявка № '+OD.title)}
     ${o && oStage(o)!=='res' ? '<p class="hint" style="color:var(--red);margin:0 0 10px">Заявка вже в роботі. Зміни перерахують суму й резерв. Якщо оплату вже прийнято або відвантаження дозволено — перевірте дебіторку.</p>' : ''}
     <label class="f">Клієнт<input id="odClient" list="odClients" autocomplete="off" placeholder="Назва клієнта" value="${esc(OD.client)}" ${isClient()?'readonly title="Заявки оформлюються на вашу компанію"':''}></label>
@@ -6305,17 +6416,18 @@ function drawOrderEditor(err){
         li.maxKg=Math.round((l.fk+mine.kg)*100)/100; li.maxCn=l.fc+mine.cn;
         return `<div class="odl">
           <div class="odl-h"><span class="lno">${i+1}</span>${skuRowZ(s)}<button type="button" class="rmc" data-lrm="${i}" aria-label="Прибрати позицію">×</button></div>
-          <div class="odl-f ${li.sample?'two':''}">
-            <label>Конусів<input data-lc="${i}" type="number" inputmode="numeric" min="0" max="${li.maxCn}" step="1" value="${esc(li.cones)}"></label>
-            <label>Кг<input data-lk="${i}" type="number" inputmode="decimal" min="0" max="${li.maxKg}" step="0.01" value="${esc(li.kg)}"></label>
-            ${li.sample?'':`<label>€/кг<input data-lp="${i}" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(li.price)}" ${can('fin')?'':'readonly title="Ціна береться з картки товару"'}></label>
+          <div class="odl-f ${hasCn(s) ? (li.sample?'two':'') : (li.sample?'one':'three')}">
+            ${isPcs(s) ? `<label>Штук<input data-lk="${i}" type="number" inputmode="numeric" min="0" max="${li.maxKg}" step="1" value="${esc(li.kg)}"></label>`
+              : `${hasCn(s) ? `<label>Конусів<input data-lc="${i}" type="number" inputmode="numeric" min="0" max="${li.maxCn}" step="1" value="${esc(li.cones)}"></label>` : ''}
+            <label>Кг<input data-lk="${i}" type="number" inputmode="decimal" min="0" max="${li.maxKg}" step="0.01" value="${esc(li.kg)}"></label>`}
+            ${li.sample?'':`<label>€/${uOf(s)}<input data-lp="${i}" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(li.price)}" ${can('fin')?'':'readonly title="Ціна береться з картки товару"'}></label>
             <label>Сума<output data-ls="${i}" class="lsum num">${(parseFloat(li.kg)||0)*(parseFloat(li.price)||0)?fmtEur((parseFloat(li.kg)||0)*(parseFloat(li.price)||0)):'—'}</output></label>`}
           </div>
           <label class="check lsmp"><input type="checkbox" data-lsm="${i}" ${li.sample?'checked':''} ${can('smp')||can('order')?'':'disabled'}> Пробник, без оплати</label>
-          <div class="hint num" data-lhint="${i}" style="margin:4px 0 0">Вільно ${fmtKg(li.maxKg)} кг / ${fmtN(li.maxCn)} к${l.avg?` · конус ≈ ${fmtKg(l.avg)} кг`:''}</div>
+          <div class="hint num" data-lhint="${i}" style="margin:4px 0 0">${hasCn(s) ? `Вільно ${fmtKg(li.maxKg)} кг / ${fmtN(li.maxCn)} к${l.avg?` · конус ≈ ${fmtKg(l.avg)} кг`:''}` : `Вільно ${qtyTxt(s, li.maxKg, 0)}`}</div>
         </div>`;}).join(''):'<div class="empty" style="padding:14px">Додайте пряжу кнопкою нижче.</div>'}
       <button type="button" class="btn ghost" data-opicker style="width:100%;margin-top:8px">+ Додати до заявки</button>
-      ${OD.lines.length?`<div class="otot num" id="odTot">Разом: ${fmtKg(tot.kg)} кг / ${fmtN(tot.cn)} к${tot.sum?` · <b>${fmtEur(tot.sum)}</b>`:''}</div>`:''}
+      ${OD.lines.length?`<div class="otot num" id="odTot">Разом: ${fmtKg(tot.kg)} кг${OD.lines.some(li=>hasCn(skuById(li.sku)))?` / ${fmtN(tot.cn)} к`:''}${tot.pc?` · ${fmtN(tot.pc)} ${t('unit.pc')}`:''}${tot.sum?` · <b>${fmtEur(tot.sum)}</b>`:''}</div>`:''}
     </div>
     ${OD.lines.length&&OD.lines.every(li=>li.sample)?'<p class="hint">Усі позиції — пробники: без оплати, дозвіл бухгалтера не потрібен.</p>':`<div class="pair">
       <label class="f">Умови оплати<select id="odTerms">
@@ -6331,9 +6443,9 @@ function drawOrderEditor(err){
 }
 function odTotal(){
   if(!OD || !$('#odTot')) return; syncOD();
-  const t=OD.lines.reduce((a,li)=>{ const kg=parseFloat(li.kg)||0; return {kg:a.kg+kg,cn:a.cn+(parseInt(li.cones)||0),sum:a.sum+kg*(li.sample?0:(parseFloat(li.price)||0))}; },{kg:0,cn:0,sum:0});
+  const t=OD.lines.reduce((a,li)=>{ const kg=parseFloat(li.kg)||0, pc=isPcs(skuById(li.sku)); return {kg:a.kg+(pc?0:kg),pc:a.pc+(pc?kg:0),cn:a.cn+(parseInt(li.cones)||0),sum:a.sum+kg*(li.sample?0:(parseFloat(li.price)||0))}; },{kg:0,pc:0,cn:0,sum:0});
   OD.lines.forEach((li,i)=>{ const o=$(`[data-ls="${i}"]`); if(o){ const v=li.sample?0:(parseFloat(li.kg)||0)*(parseFloat(li.price)||0); o.textContent=v?fmtEur(v):'—'; } });
-  $('#odTot').innerHTML=`Разом: ${fmtKg(t.kg)} кг / ${fmtN(t.cn)} к${t.sum?` · <b>${fmtEur(t.sum)}</b>`:''}`;
+  $('#odTot').innerHTML=`Разом: ${fmtKg(t.kg)} кг${OD.lines.some(li=>hasCn(skuById(li.sku)))?` / ${fmtN(t.cn)} к`:''}${t.pc?` · ${fmtN(t.pc)} шт`:''}${t.sum?` · <b>${fmtEur(t.sum)}</b>`:''}`;
 }
 let pickQ='';
 function openSkuPicker(){
@@ -6343,7 +6455,8 @@ function openSkuPicker(){
   // заявка збирається з одного складу — інакше збірка й відвантаження
   // розповзлися б на дві локації
   let list=liveSkus().filter(s=>siteOf(s)===OD.site)
-    .filter(s=>!q||[s.art,s.maker,s.color,s.code,compText(s.comp)].some(v=>String(v||'').toLowerCase().includes(q)));
+    .filter(s=>!q||[s.art,s.maker,s.color,s.code,compText(s.comp)].some(v=>String(v||'').toLowerCase().includes(q)))
+    .filter(s=>!PICK_GRP || grpOf(s)===PICK_GRP);
   // фільтри, як у каталозі (свій набір галочок — pickF)
   CF_CTX = 'pick'; PICK_BASE = list.slice();
   if(!seeSale()) pickF.sale = [];
@@ -6354,16 +6467,18 @@ function openSkuPicker(){
   const pfOld = $('#pfSel'), pfSl = pfOld ? pfOld.scrollLeft : 0;
   openSheet(`<div class="pktop"><div class="panel-head"><button class="btn ghost small" data-pickback>← До заявки</button><h2 style="flex:1;margin-left:6px">Каталог</h2></div>
     <div class="qwrap" style="margin-bottom:6px"><svg class="lens" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="pickQ" type="search" placeholder="Артикул, бренд, колір, склад" value="${esc(pickQ)}" style="width:100%;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:11px 12px 11px 40px"></div>
+    <div class="pgrp" role="group" aria-label="Група товару">${[['','Усі'], ...GROUPS].map(([c,n])=>`<button type="button" class="${c===PICK_GRP?'on':''}" data-pgrp="${c}" aria-pressed="${c===PICK_GRP}">${n}</button>`).join('')}</div>
     <div class="catf pkf"><span id="pfSel"></span><input id="pfBc" type="search" inputmode="text" autocomplete="off" spellcheck="false" placeholder="Штрихкод" aria-label="Штрихкод" class="${pbc.length>=3&&!pbj?'miss':''}" value="${esc(pickF.bc||'')}"></div></div>
     ${list.map(s=>{ const l=levels(s.id), mine=reservedIn(o,s.id), fk=l.fk+mine.kg, fc=l.fc+mine.cn; const added=OD.lines.some(li=>li.sku===s.id);
       const off = fk<=0.001&&!added;
       return `<button class="pick ${added?'added':''} ${off?'off':''}" data-pick="${s.id}" ${off?'aria-disabled="true"':''}>
         ${skuRowZ(s)}
-        <div class="pick-f num"><span>вільно ${fmtKg(fk)} кг / ${fmtN(fc)} к</span>${seeSale()&&s.sale?`<span>${fmtEur(plPrice(s.sale, OD.pl))}/кг</span>`:''}<span class="pick-a">${added?'✓ додано':fk<=0.001?'немає вільного':'+ додати'}</span></div>
+        <div class="pick-f num"><span>вільно ${qtyTxt(s, fk, fc)}</span>${seeSale()&&s.sale?`<span>${fmtEur(plPrice(s.sale, OD.pl))}/${uOf(s)}</span>`:''}<span class="pick-a">${added?'✓ додано':fk<=0.001?'немає вільного':'+ додати'}</span></div>
       </button>`; }).join('')||'<div class="empty">Нічого не знайдено.</div>'}`);
   const inp=$('#pickQ'); inp.addEventListener('input',()=>{ pickQ=inp.value; const pos=inp.selectionStart; openSkuPicker(); const n=$('#pickQ'); n.focus(); try{n.setSelectionRange(pos,pos);}catch(e){} });
   const pf=$('#pfSel'); drawCatFilters(pickF, pf, 'pfreset'); pf.scrollLeft = pfSl;
   pf.addEventListener('wheel', e=>{ if(pf.scrollWidth <= pf.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; pf.scrollLeft += e.deltaY; e.preventDefault(); }, {passive:false});
+  document.querySelectorAll('[data-pgrp]').forEach(b => b.addEventListener('click', () => { PICK_GRP = b.dataset.pgrp; openSkuPicker(); }));
   const pb=$('#pfBc'); pb.addEventListener('input',()=>{ pickF.bc=pb.value; const pos=pb.selectionStart; openSkuPicker(); const n=$('#pfBc'); n.focus(); try{n.setSelectionRange(pos,pos);}catch(e){} });
 }
 function pickSku(id){
@@ -6386,14 +6501,15 @@ function saveOrderDraft(){
   for(const li of OD.lines){
     const s=skuById(li.sku), l=levels(li.sku), mine=reservedIn(o,li.sku), name=s.art+(s.color?' · '+s.color:'');
     const kg=parseFloat(li.kg)||0, cn=parseInt(li.cones)||0, price=li.sample?0:(parseFloat(li.price)||0);
-    if(kg<=0) return drawOrderEditor(`${esc(name)}: вкажіть кг.`);
+    if(kg<=0) return drawOrderEditor(`${esc(name)}: вкажіть ${isPcs(s)?'кількість штук':'кг'}.`);
+    if(isPcs(s) && Math.round(kg)!==kg) return drawOrderEditor(`${esc(name)}: кількість штук — ціле число.`);
     if(cn<0) return drawOrderEditor(`${esc(name)}: кількість конусів не може бути від'ємною.`);
     const qc=qtyCheck(l,kg,cn); if(qc) return drawOrderEditor(`${esc(name)}: ${qc}.`);
-    if(kg>l.fk+mine.kg+0.001) return drawOrderEditor(`${esc(name)}: вільно лише ${fmtKg(l.fk+mine.kg)} кг.`);
+    if(kg>l.fk+mine.kg+0.001) return drawOrderEditor(`${esc(name)}: вільно лише ${fmtQ(s, l.fk+mine.kg)} ${uOf(s)}.`);
     if(cn>l.fc+mine.cn) return drawOrderEditor(`${esc(name)}: вільно лише ${fmtN(l.fc+mine.cn)} конусів.`);
     if(!li.sample && !(price>0)) return drawOrderEditor(`${esc(name)}: вкажіть ціну.`);
     if(siteOf(s)!==(OD.site||defSite(null))) return drawOrderEditor(`${esc(name)}: ця картка на складі «${esc(siteTag(siteOf(s)))}», а заявка на «${esc(siteTag(OD.site))}».`);
-    lines.push({sku:li.sku,kg,cones:cn,price,sample:!!li.sample});
+    lines.push({sku:li.sku,kg,cones:hasCn(s)?cn:0,price,sample:!!li.sample});
   }
   const smp=lines.every(li=>li.sample);
   const dv=parseInt(OD.days)||0;
@@ -6500,14 +6616,14 @@ function invoiceDocx(o, opt){
     const num=v=>wP(String(v),{sz:17,align:'center',space:0});
     return `<w:tr>`
       + wCell(num(i+1),{w:W[0]})
-      + wCell(txt(x.maker),{w:W[1]})
+      + wCell(txt(grpOf(x)==='acc'?'':x.maker),{w:W[1]})
       + wCell(txt(x.art),{w:W[2]})
       + wCell(txt(x.color),{w:W[3]})
       + wCell(txt(x.meter),{w:W[4]})
       + wCell(txt(compText(x.comp),{color:'555555',sz:16}),{w:W[5]})
-      + wCell(num(fmtKg(q)),{w:W[6]})
-      + wCell(num(fmtN(c)),{w:W[7]})
-      + wCell(num(li.sample?'—':fmtEur(li.price)),{w:W[8]})
+      + wCell(num(isPcs(x)?`${fmtN(q)} ${tr('шт')}`:fmtKg(q)),{w:W[6]})
+      + wCell(num(hasCn(x)?fmtN(c):'—'),{w:W[7]})
+      + wCell(num(li.sample?'—':fmtEur(li.price)+(isPcs(x)?'/'+tr('шт'):'')),{w:W[8]})
       + wCell(num(li.sample?tr('пробник'):fmtEur(q*li.price)),{w:W[9]})
       + `</w:tr>`;
   }).join('');
@@ -6591,8 +6707,8 @@ function openInvoice(id){
       <td data-l="Колір">${cell(x.color)}</td>
       <td data-l="Nm">${cell(x.meter)}</td>
       <td class="ip-s" data-l="Складники">${cell(compText(x.comp))}</td>
-      <td class="c" data-l="Кг">${fmtKg(q)}</td><td class="c" data-l="Конусів">${fmtN(c)}</td>
-      <td class="c" data-l="Ціна, €/кг">${li.sample?'—':fmtEur(li.price)}</td>
+      <td class="c" data-l="Кг">${isPcs(x)?`${fmtN(q)} ${uOf(x)}`:fmtKg(q)}</td><td class="c" data-l="Конусів">${hasCn(x)?fmtN(c):'—'}</td>
+      <td class="c" data-l="Ціна, €/кг">${li.sample?'—':fmtEur(li.price)+(isPcs(x)?'/'+uOf(x):'')}</td>
       <td class="c" data-l="Сума, €">${li.sample?'пробник':fmtEur(q*li.price)}</td></tr>`;}).join('');
   openSheet(`${head('Замовлення № '+orderNo(o))}
     <div class="ipfit"><div class="invprev">
@@ -7219,9 +7335,9 @@ function opRow(o, withSku){
   const s = skuById(o.sku)||{};
   const sign = (o.type==='out'||o.type==='smp'||o.type==='mov_out') ? '−' : (o.kg<0||o.cones<0 ? '' : '+');
   // ціна приходу — це ціна закупівлі: її бачать лише адмін і головний бухгалтер
-  const money = ((o.type==='in' ? seeCost() : seeSale()) && o.price>0) ? ` · ${fmtEur(o.price)}/кг = ${fmtEur(o.kg*o.price)}` : '';
+  const money = ((o.type==='in' ? seeCost() : seeSale()) && o.price>0) ? ` · ${fmtEur(o.price)}/${uOf(s)} = ${fmtEur(o.kg*o.price)}` : '';
   return `<div class="row"><span class="tag ${o.type}">${OPN[o.type]}</span><div class="grow">
-    ${withSku?`<b>${esc(s.art)}</b> <span class="sub">${esc(s.maker||'')}</span><br>`:''}<span class="num">${sign}${fmtKg(o.kg)} кг / ${o.cones?sign:''}${fmtN(o.cones)} к${money}</span>${o.partial?' · частина конуса':''}
+    ${withSku?`<b>${esc(s.art)}</b> <span class="sub">${esc(s.maker||'')}</span><br>`:''}<span class="num">${sign}${fmtQ(s,o.kg)} ${uOf(s)}${hasCn(s)?` / ${o.cones?sign:''}${fmtN(o.cones)} к`:''}${money}</span>${o.partial?' · частина конуса':''}
     <div class="sub">${fmtDate(o.at)} · ${esc(uname(o.who))}${o.party?' · '+esc(o.party):''}${o.comment?' · '+esc(o.comment):''}</div></div></div>`;
 }
 let jFilter='all';
@@ -7336,6 +7452,10 @@ function openSettings(){
         ? 'Увімкнений. Адмін може видаляти назавжди заявки, SKU й акаунти — зручно, поки система не в роботі. Перед реальним стартом вимкніть.'
         : 'Вимкнений. Видалити назавжди можна лише те, за чим не стоїть рух товару чи гроші. Решта — через анулювання, повернення й коригування.'}</p>
       <button class="btn ${S.debug?'out':'ghost'}" data-debug="${S.debug?'off':'on'}" style="width:100%">${S.debug?'Вимкнути режим налагодження':'Увімкнути режим налагодження'}</button>
+    </div>`:''}
+    ${me().role==='admin'?`<div class="box"><h3>Версія застосунку</h3>
+      <p class="hint" style="margin:0 0 8px">Зараз у всіх — нова версія. Якщо після оновлення щось не працює, перемкніть усіх на попередню (ту, що була до останнього оновлення): у кожного вона відкриється сама за хвилину або після оновлення сторінки. Коли нову виправимо — поверніть її кнопкою «Повернути нову версію» вгорі попередньої.</p>
+      <button class="btn ghost" data-appch="prev" style="width:100%">Перемкнути всіх на попередню версію</button>
     </div>`:''}
     ${me().role==='admin'?`<div class="box"><h3>Економ-режим</h3>
       <p class="hint" style="margin:0 0 8px">${S.eco
@@ -8073,6 +8193,13 @@ function armed(btn, key, label){
   return false;
 }
 
+async function setAppChannel(btn, v){
+  if(v === 'prev' && !armed(btn, 'appch', 'Точно перемкнути всіх на попередню?')) return;
+  purgeArm = null;
+  const { error } = await db.from('app_settings').upsert({ key:'app_channel', value: v, updated_by: S.current });
+  if(error){ console.warn('app_channel', error); toast('Не вдалося перемкнути версію.'); return; }
+  location.replace(v === 'prev' ? '/app/prev/' : '/app/');
+}
 async function setEco(on){
   const { error } = await db.from('app_settings').upsert({ key:'eco_mode', value: on, updated_by: S.current });
   if(error){ console.warn('eco', error); toast('Не вдалося зберегти налаштування.'); return; }
@@ -8249,20 +8376,22 @@ function monthly(){
     if(op) OV[op.id] = li.sample ? {type:'smp', price:op.price} : {type:'out', price:+li.price||0}; }); });
   const m = {};
   const PL = {}; S.reserves.forEach(o=>{ PL[o.id] = o.pl==='ua' ? 'ua' : 'eu'; });
+  const PCS = new Set(S.skus.filter(isPcs).map(x=>x.id));
   S.ops.forEach(o0=>{
     const o = OV[o0.id] ? Object.assign({}, o0, OV[o0.id]) : o0;
     if(!mine.has(o.sku)) return;
     const k = o.at.slice(0,7);
+    const kq = PCS.has(o.sku) ? 0 : o.kg;      // кг — лише кг-групи; штуки йдуть тільки в гроші
     const r = m[k] || (m[k]={month:k,inKg:0,inCn:0,inSum:0,fillKg:0,fillCn:0,fillSum:0,outKg:0,outCn:0,rev:0,revEu:0,revUa:0,cogs:0,smpKg:0,smpCost:0,ship:0,car:0,shipExp:0});
     const rk = (o.order && PL[o.order]==='ua') ? 'revUa' : 'revEu';
     if(o.type==='out') r[rk] += o.kg*(o.price||0);
     else if(o.type==='ret' && !o.sample) r[rk] -= o.kg*(o.price||0);
-    if(o.type==='in' && o.at < DB_FILL_END){ r.fillKg+=o.kg; r.fillCn+=o.cones; r.fillSum+=o.kg*(o.price||0); }
-    else if(o.type==='in'){ r.inKg+=o.kg; r.inCn+=o.cones; r.inSum+=o.kg*(o.price||0); }
-    if(o.type==='ret' && o.sample){ r.smpKg-=o.kg; r.smpCost-=o.kg*(cost[o.sku]||0); }
-    else if(o.type==='ret'){ r.outKg-=o.kg; r.outCn-=o.cones; r.rev-=o.kg*(o.price||0); r.cogs-=o.kg*(cost[o.sku]||0); }
-    if(o.type==='smp'){ r.smpKg+=o.kg; r.smpCost+=o.kg*(cost[o.sku]||0); }
-    if(o.type==='out'){ r.outKg+=o.kg; r.outCn+=o.cones; r.rev+=o.kg*(o.price||0); r.cogs+=o.kg*(cost[o.sku]||0); }
+    if(o.type==='in' && o.at < DB_FILL_END){ r.fillKg+=kq; r.fillCn+=o.cones; r.fillSum+=o.kg*(o.price||0); }
+    else if(o.type==='in'){ r.inKg+=kq; r.inCn+=o.cones; r.inSum+=o.kg*(o.price||0); }
+    if(o.type==='ret' && o.sample){ r.smpKg-=kq; r.smpCost-=o.kg*(cost[o.sku]||0); }
+    else if(o.type==='ret'){ r.outKg-=kq; r.outCn-=o.cones; r.rev-=o.kg*(o.price||0); r.cogs-=o.kg*(cost[o.sku]||0); }
+    if(o.type==='smp'){ r.smpKg+=kq; r.smpCost+=o.kg*(cost[o.sku]||0); }
+    if(o.type==='out'){ r.outKg+=kq; r.outCn+=o.cones; r.rev+=o.kg*(o.price||0); r.cogs+=o.kg*(cost[o.sku]||0); }
   });
   S.reserves.forEach(o=>{ if(!seesSite(siteOf(o))||o.status!=='shipped'||!oDeliv(o)||!o.shippedAt) return;
     const k=o.shippedAt.slice(0,7);
@@ -8703,9 +8832,9 @@ function openSku(id){
     ${s.photos.length>1?`<div class="gallery">${s.photos.slice(1).map((p,i)=>`<img class="zoomable" data-zoom="${i+1}" data-sku="${s.id}" src="${cardPhotoSrc(p)}" alt="Фото пряжі" loading="lazy" decoding="async">`).join('')}</div>`:''}
     <div class="levels-big num${isClient()?' one':''}">
       ${isClient()?'':`
-      <div class="lv stock"><b>${t('sku.stock')}</b><div class="kg">${fmtKg(l.kg)} ${t('unit.kg')}</div><div class="cn">${fmtN(l.cn)} ${t('sku.cones')}</div></div>
-      <div class="lv resv"><b>${t('sku.resv')}</b><div class="kg">${fmtKg(l.rk)} ${t('unit.kg')}</div><div class="cn">${fmtN(l.rc)} ${t('sku.cones')}</div></div>`}
-      <div class="lv free"><b>${t('sku.free')}</b><div class="kg">${fmtKg(l.fk)} ${t('unit.kg')}</div><div class="cn">${fmtN(l.fc)} ${t('sku.cones')}</div></div>
+      <div class="lv stock"><b>${t('sku.stock')}</b><div class="kg">${fmtQ(s,l.kg)} ${uOf(s)}</div>${hasCn(s)?`<div class="cn">${fmtN(l.cn)} ${t('sku.cones')}</div>`:''}</div>
+      <div class="lv resv"><b>${t('sku.resv')}</b><div class="kg">${fmtQ(s,l.rk)} ${uOf(s)}</div>${hasCn(s)?`<div class="cn">${fmtN(l.rc)} ${t('sku.cones')}</div>`:''}</div>`}
+      <div class="lv free"><b>${t('sku.free')}</b><div class="kg">${fmtQ(s,l.fk)} ${uOf(s)}</div>${hasCn(s)?`<div class="cn">${fmtN(l.fc)} ${t('sku.cones')}</div>`:''}</div>
     </div>
     ${!seeSale()?'':(()=>{const pr=plView(pricing(s,l));return `<div class="pricebox num${recOf(s)&&seeCost()?' n4':''}">
       ${!seeCost()?'':`<button class="pt" data-editcost="${id}" ${can('fin')?'':'disabled'} aria-label="${t('sku.editcost')}"><svg class="pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg><b>${t('sku.buy')}</b><div class="v">${pr.cost?fmtEur(pr.cost)+'<small>/'+t('unit.kg')+'</small>':'—'}</div><b>${(c=>c?t('sku.from')+' '+fmtDate(c.date):'')(costInfo(s).act)}</b></button>`}
@@ -8978,15 +9107,16 @@ function openSkuForm(id, copyFrom){
   openSheet(`${head(s?'Коригування картки SKU':src?'Новий SKU — копія':'Новий SKU')}
     <div id="ferr"></div>
     <div class="photos" id="photoSlots"></div>
-    <label class="f">Виробник<input id="fMaker" value="${esc(b?.maker||'')}" placeholder="Filati Biagioli" list="makers" autocomplete="off"></label>
+    <label class="f" id="fMakerWrap">Виробник<input id="fMaker" value="${esc(b?.maker||'')}" placeholder="Filati Biagioli" list="makers" autocomplete="off"></label>
     <datalist id="makers">${[...new Set(liveSkus().map(x=>x.maker).filter(Boolean))].map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
-    <label class="f">Артикул<input id="fArt" value="${esc(b?.art||'')}" placeholder="LANA MERINO 2/28" autocomplete="off"></label>
-    <label class="f">Nm<input id="fMeter" type="text" value="${esc(b?.meter||'')}" placeholder="2/28" autocomplete="off"></label>
+    <label class="f"><span id="fArtL">Артикул</span><input id="fArt" value="${esc(b?.art||'')}" placeholder="LANA MERINO 2/28" autocomplete="off"></label>
+    <label class="f">Група товару<select id="fGrp">${GROUPS.map(([c,n])=>`<option value="${c}" ${c===(b?grpOf(b):'bob')?'selected':''}>${n}${c==='klu'||c==='acc'?' (шт)':' (кг)'}</option>`).join('')}</select></label>
+    <label class="f" id="fMeterWrap">Nm<input id="fMeter" type="text" value="${esc(b?.meter||'')}" placeholder="2/28" autocomplete="off"></label>
     ${s ? `<div class="f" style="font-size:14px;color:var(--muted);margin-bottom:6px">Склад: <b style="color:var(--ink)">${esc(siteTag(siteOf(s)))}</b> — змінюється лише переміщенням</div>`
         : (mySites().length > 1
             ? `<label class="f">Склад<select id="fSite">${mySites().map(c=>`<option value="${c}" ${c===defSite(src)?'selected':''}>${esc(SITE_NAME[c])}</option>`).join('')}</select></label>`
             : `<div class="f" style="font-size:14px;color:var(--muted);margin-bottom:6px">Склад: <b style="color:var(--ink)">${esc(siteTag(mySites()[0]))}</b></div>`)}
-    <div class="f" style="font-size:14px;color:var(--muted);margin-bottom:6px">Склад пряжі, % — необов'язково</div>
+    <div id="fYarn"><div class="f" style="font-size:14px;color:var(--muted);margin-bottom:6px">Склад пряжі, % — необов'язково</div>
     <div id="compRows"></div>
     <button type="button" class="btn ghost small" id="compAdd" style="margin-bottom:6px">+ Додати складник</button>
     <div class="ctot num" id="compTot"></div>
@@ -8994,8 +9124,8 @@ function openSkuForm(id, copyFrom){
     <div style="font-size:14px;color:var(--muted)">Відтінок для каталогу, необов'язково</div>
     ${Object.entries(SHADES).map(([g,list])=>`<div class="swatch-grp">${g}</div><div class="swatches">${list.map(([n,h])=>`<button type="button" class="sw" data-sw="${h}" data-swn="${esc(n)}" title="${esc(n)}" aria-label="${esc(n)}" aria-pressed="${(s?.hex||'').toLowerCase()===h.toLowerCase()}" style="background:${h}"></button>`).join('')}</div>`).join('')}
     <div class="hex-row"><span class="hex-prev" id="hexPrev" style="background:${esc(s?.hex||'var(--indigo-soft)')}"></span><span id="hexName" style="flex:1">${s?.hex?esc(s.hex):'без відтінку'}</span>Свій<input id="fHex" type="color" value="${esc(s?.hex||'#2b3a67')}" aria-label="Свій відтінок"></div>
-    <button type="button" class="btn ghost small" data-nohex style="margin:-4px 0 12px">Без відтінку</button>
-    ${can('fin')?`<label class="f">Ціна продажу за прайсом, €/кг<input id="fSale" type="number" inputmode="decimal" step="0.01" min="0" value="${b?.sale||''}" placeholder="Необов'язково"></label>
+    <button type="button" class="btn ghost small" data-nohex style="margin:-4px 0 12px">Без відтінку</button></div>
+    ${can('fin')?`<label class="f">Ціна продажу за прайсом, €/<span class="fu">кг</span><input id="fSale" type="number" inputmode="decimal" step="0.01" min="0" value="${b?.sale||''}" placeholder="Необов'язково"></label>
     <p class="hint" id="fMk">Якщо не вказати, продаж і націнка рахуються за фактичними відвантаженнями.</p>`:'<p class="hint">Ціни закупівлі та продажу вносить бухгалтер або адмін.</p>'}
     ${me().role==='admin'
       ? `<label class="f">Штрихкод<input id="fCode" value="${esc(s?.code||nextCode)}" autocomplete="off" spellcheck="false"></label>
@@ -9003,11 +9133,11 @@ function openSkuForm(id, copyFrom){
       : `<label class="f">Штрихкод<input id="fCode" value="${esc(s?.code||nextCode)}" readonly tabindex="-1" style="background:var(--bg);color:var(--muted);cursor:default"></label>
     <p class="hint">Присвоюється автоматично, по наростаючій. Змінити не можна. Якщо цей код хтось займе раніше, картка отримає наступний вільний — застосунок скаже, який саме.</p>`}
     ${s?'':`<div class="pair">
-      <label class="f">Прихід, кг<input id="fKg" type="number" inputmode="decimal" step="0.01" min="0"></label>
-      <label class="f">Прихід, конусів<input id="fCn" type="number" inputmode="numeric" step="1" min="0"></label>
+      <label class="f">Прихід, <span class="fu">кг</span><input id="fKg" type="number" inputmode="decimal" step="0.01" min="0"></label>
+      <label class="f" id="fCnWrap">Прихід, конусів<input id="fCn" type="number" inputmode="numeric" step="1" min="0"></label>
     </div>
     <div class="pair">
-      ${can('fin')?`<label class="f">Ціна закупівлі, €/кг<input id="fPrice" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Необов'язково"></label>`:''}
+      ${can('fin')?`<label class="f">Ціна закупівлі, €/<span class="fu">кг</span><input id="fPrice" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Необов'язково"></label>`:''}
       <label class="f">Дата приходу<input id="fDate" type="date" value="${todayStr()}"></label>
     </div>`}
     <label class="f">Стелаж №<input id="fShelf" value="${esc(b?.shelf||'')}" placeholder="Необов'язково" autocomplete="off" maxlength="20"></label>
@@ -9016,9 +9146,19 @@ function openSkuForm(id, copyFrom){
   `);
   drawSlots();
   drawComp();
+  fGrpUpd(); $('#fGrp').addEventListener('change', fGrpUpd);
   // Показаний код рахувався по пам'яті — звіряємо з базою, бо хтось міг
   // створити картку щойно, а свіжі дані приходять раз на 45 с.
   if(!s) freeSkuCode('').then(c=>{ const el=$('#fCode'); if(el && el.value===nextCode) el.value=c; });
+}
+/* штуки: без конусів і Nm, ціна й прихід — за штуку */
+function fGrpUpd(){
+  const g = ($('#fGrp')||{}).value || 'bob', pc = g==='klu' || g==='acc', acc = g==='acc';
+  ['fMakerWrap','fMeterWrap','fYarn'].forEach(i => { const e = $('#'+i); if(e) e.style.display = acc ? 'none' : ''; });
+  const al = $('#fArtL'); if(al) al.textContent = acc ? 'Назва' : 'Артикул';
+  document.querySelectorAll('#panel .fu').forEach(e => { e.textContent = pc ? 'шт' : 'кг'; });
+  const cn = $('#fCnWrap'); if(cn) cn.style.display = g==='bob' ? '' : 'none';
+  const kg = $('#fKg'); if(kg){ kg.step = pc ? '1' : '0.01'; kg.inputMode = pc ? 'numeric' : 'decimal'; }
 }
 function drawSlots(){
   $('#photoSlots').innerHTML = [0,1,2].map(i=>draftPhotos[i]
@@ -9050,11 +9190,13 @@ function compress(file){
   });
 }
 function saveSku(id){
-  const maker=$('#fMaker').value.trim(), art=$('#fArt').value.trim(), color=$('#fColor').value.trim();
+  const grp0 = ($('#fGrp') && $('#fGrp').value) || 'bob', acc0 = grp0==='acc';
+  const maker=acc0?'':$('#fMaker').value.trim(), art=$('#fArt').value.trim(), color=acc0?'':$('#fColor').value.trim();
+  if(acc0){ draftComp=[]; draftHex=''; $('#fMeter').value=''; }
   let code=$('#fCode').value.trim().toUpperCase();
   const fe = m => { $('#ferr').innerHTML = `<div class="err">${m}</div>`; $('#panel').scrollTop=0; };
-  if(!maker) return fe('Вкажіть виробника.');
-  if(!art) return fe('Вкажіть артикул.');
+  if(!maker && !acc0) return fe('Вкажіть виробника.');
+  if(!art) return fe(acc0 ? 'Вкажіть назву.' : 'Вкажіть артикул.');
   if(!code) return fe('Вкажіть або згенеруйте штрихкод.');
   if(!/^DG\d{7}$/.test(code)) return fe('Штрихкод має бути у форматі DG0000001.');
   /* Код могли зайняти, поки форма була відкрита: дані оновлюються раз на
@@ -9069,6 +9211,10 @@ function saveSku(id){
     bumped = code; code = nextSkuCode();
     toast(`Штрихкод ${bumped} зайнято\nзмінено на ${code}`, 2000, true);
   }
+  const grp = ($('#fGrp') && $('#fGrp').value) || 'bob';
+  if(id){ const o0 = skuById(id), was = isPcs(o0), now = grp==='klu'||grp==='acc';
+    if(was !== now && (S.ops.some(o=>o.sku===id) || S.reserves.some(o=>o.lines.some(li=>li.sku===id))))
+      return fe('По цій картці вже є рух товару — змінити одиницю (кг ↔ шт) не можна. Створіть нову картку.'); }
   const comp = draftComp.map(x=>({f:String(x.f||'').trim(),p:x.p})).filter(x=>x.f||String(x.p).trim()!=='').map(x=>({f:x.f,p:parseFloat(x.p)}));
   if(comp.some(x=>!x.f)) return fe('Оберіть волокно в кожному рядку складу.');
   if(comp.some(x=>!(x.p>0)||x.p>100)) return fe('Відсоток складника має бути від 0 до 100.');
@@ -9078,19 +9224,21 @@ function saveSku(id){
   if(id){
     const old=skuById(id);
     const nv={meter:$('#fMeter').value.trim(),sale:can('fin')?(parseFloat($('#fSale').value)||0):(+old.sale||0),maker,art,color,code,hex:draftHex,note:$('#fNote').value.trim(),shelf:($('#fShelf')?.value||'').trim()};
-    const lbl={maker:'Бренд',art:'Артикул',color:'Колір',meter:'Nm',code:'Штрихкод',hex:'Відтінок',note:'Примітка',sale:'Ціна продажу',shelf:'Стелаж'};
-    const show=(k,v)=>k==='sale'?(v?fmtEur(v):'—'):(v===''||v==null?'—':String(v));
-    const ch=Object.keys(lbl).filter(k=>String(old[k]??'')!==String(nv[k]??'')).map(k=>`${lbl[k]}: ${show(k,old[k])} → ${show(k,nv[k])}`);
+    nv.grp = grp;
+    const lbl={maker:'Бренд',art:'Артикул',color:'Колір',meter:'Nm',code:'Штрихкод',hex:'Відтінок',note:'Примітка',sale:'Ціна продажу',shelf:'Стелаж',grp:'Група'};
+    const show=(k,v)=>k==='sale'?(v?fmtEur(v):'—'):k==='grp'?(GRP_NAME[v]||GRP_NAME[grpOf(old)]):(v===''||v==null?'—':String(v));
+    const ch=Object.keys(lbl).filter(k=>k==='grp' ? grpOf(old)!==grp : String(old[k]??'')!==String(nv[k]??'')).map(k=>`${lbl[k]}: ${show(k,old[k])} → ${show(k,nv[k])}`);
     const op=old.photos.length, np=draftPhotos.length, samePh=op===np && old.photos.every((x,i)=>x===draftPhotos[i]);
     if(!samePh) ch.push(np>op?`Фото: додано (${op} → ${np})`:np<op?`Фото: прибрано (${op} → ${np})`:'Фото: замінено');
     const oc=compText(old.comp), nc=compText(comp);
     if(oc!==nc) ch.push(`Склад: ${oc||'—'} → ${nc||'—'}`);
     if(ch.length) audit(id,'edit',ch.join('; '));
-    Object.assign(skuById(id), {comp,meter:$('#fMeter').value.trim(),sale:nv.sale,maker,art,color,code,hex:draftHex,note:$('#fNote').value.trim(),shelf:($('#fShelf')?.value||'').trim(),photos:[...draftPhotos]});
+    Object.assign(skuById(id), {grp,comp,meter:$('#fMeter').value.trim(),sale:nv.sale,maker,art,color,code,hex:draftHex,note:$('#fNote').value.trim(),shelf:($('#fShelf')?.value||'').trim(),photos:[...draftPhotos]});
     if(save()){ toast('Зміни збережено'); openSku(id); render(); }
     return;
   }
-  const kg=parseFloat($('#fKg').value)||0, cn=parseInt($('#fCn').value)||0;
+  const kg=parseFloat($('#fKg').value)||0, cn=grp==='bob' ? (parseInt($('#fCn').value)||0) : 0;
+  if((grp==='klu'||grp==='acc') && Math.round(kg)!==kg) return fe('Кількість штук — ціле число.');
   // конуси не обов'язкові: є пряжа без конусів
   if(cn<0) return fe('Кількість конусів не може бути від\'ємною.');
   if(cn>0 && !(kg>0)) return fe('Вкажіть вагу в кг.');
@@ -9098,7 +9246,7 @@ function saveSku(id){
   const nsite = ($('#fSite') && $('#fSite').value) || defSite(null);
   audit(nid,'create','Створено картку'+(draftPhotos.length?` з ${draftPhotos.length} фото`:''));
   if(bumped) audit(nid,'edit',`Штрихкод: ${bumped} → ${code} (код зайняв інший користувач)`);
-  S.skus.push({id:nid,createdBy:S.current,site:nsite,comp,meter:$('#fMeter').value.trim(),sale:can('fin')?(parseFloat($('#fSale').value)||0):0,maker,art,color,code,hex:draftHex,note:$('#fNote').value.trim(),shelf:($('#fShelf')?.value||'').trim(),photos:[...draftPhotos],created:now()});
+  S.skus.push({id:nid,createdBy:S.current,site:nsite,grp,comp,meter:$('#fMeter').value.trim(),sale:can('fin')?(parseFloat($('#fSale').value)||0):0,maker,art,color,code,hex:draftHex,note:$('#fNote').value.trim(),shelf:($('#fShelf')?.value||'').trim(),photos:[...draftPhotos],created:now()});
   const price=parseFloat($('#fPrice')?.value)||0;
   if(kg>0){ const at=dateToIso($('#fDate').value); if(price>0) addCost(skuById(nid), at, price); S.ops.push({id:uid(),sku:nid,type:'in',kg,cones:cn,price,who:S.current,at,party:maker,comment:'Перша партія'}); }
   if(save()){ toast('SKU додано'); render(); openSku(nid); }
@@ -9184,23 +9332,23 @@ function openOp(type, skuId, resId){
   const s=skuById(skuId), l=levels(skuId);
   const r = resId ? S.reserves.find(x=>x.id===resId) : null;
   const avail = type==='in' ? '' : type==='adj'
-    ? `В обліку: ${fmtKg(l.kg)} кг / ${fmtN(l.cn)} к. Впишіть, скільки є фактично.`
-    : r ? `Відвантаження резерву: ${fmtKg(r.kg)} кг / ${fmtN(r.cones)} к. Можна змінити фактичну вагу.`
-    : `Вільно ${fmtKg(l.fk)} кг / ${fmtN(l.fc)} конусів.`;
+    ? `В обліку: ${qtyTxt(s, l.kg, l.cn)}. Впишіть, скільки є фактично.`
+    : r ? `Відвантаження резерву: ${qtyTxt(s, r.kg, r.cones)}. Можна змінити фактичну ${isPcs(s)?'кількість':'вагу'}.`
+    : `Вільно ${qtyTxt(s, l.fk, l.fc)}.`;
   const until = new Date(Date.now()+7*86400000).toISOString().slice(0,10);
   const lastOut = [...S.ops].reverse().find(o=>o.sku===skuId && o.type==='out' && o.price>0);
-  const priceLabel = type==='in' ? 'Ціна закупівлі, €/кг' : 'Ціна продажу, €/кг';
+  const priceLabel = (type==='in' ? 'Ціна закупівлі, €/' : 'Ціна продажу, €/') + uOf(s);
   const pricePh = type==='in' ? (l.cost?'поточна '+l.cost.toFixed(2):'') : (lastOut?'остання '+lastOut.price.toFixed(2):'');
   openSheet(`${head(OPT[type]+' · '+esc(s.art))}
     <div id="oerr"></div>
     ${avail?`<p class="hint num" style="margin:0 0 12px">${avail}</p>`:''}
     <div class="pair">
-      <label class="f">${type==='adj'?'Фактично конусів':'Конусів'}<input id="oCn" type="number" inputmode="numeric" step="1" min="0" value="${type==='adj'?l.cn:(r?r.cones:'')}"></label>
-      <label class="f">${type==='adj'?'Фактично кг':'Кг'}<input id="oKg" type="number" inputmode="decimal" step="0.01" min="0" value="${type==='adj'?Math.round(l.kg*100)/100:(r?r.kg:'')}"></label>
+      ${hasCn(s)?`<label class="f">${type==='adj'?'Фактично конусів':'Конусів'}<input id="oCn" type="number" inputmode="numeric" step="1" min="0" value="${type==='adj'?l.cn:(r?r.cones:'')}"></label>`:'<input id="oCn" type="hidden" value="0">'}
+      <label class="f">${isPcs(s) ? (type==='adj'?'Фактично штук':'Штук') : (type==='adj'?'Фактично кг':'Кг')}<input id="oKg" type="number" inputmode="${isPcs(s)?'numeric':'decimal'}" step="${isPcs(s)?'1':'0.01'}" min="0" value="${type==='adj'?Math.round(l.kg*100)/100:(r?r.kg:'')}"></label>
     </div>
-    <p class="hint num" id="oHint">${type==='adj'?'Різниці немає.':l.avg?`Середня вага конуса ${fmtKg(l.avg)} кг. Остаточну вагу беріть з ваг.`:''}</p>
+    <p class="hint num" id="oHint">${type==='adj'?'Різниці немає.':l.avg&&hasCn(s)?`Середня вага конуса ${fmtKg(l.avg)} кг. Остаточну вагу беріть з ваг.`:''}</p>
     ${type==='adj'?`<div style="display:flex;gap:20px;margin:10px 0 4px"><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="adjType" value="inv" ${(Math.abs(l.kg)<0.001&&l.cn===0)?'':'checked'}> Інвентаризація</label><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="adjType" value="in" ${(Math.abs(l.kg)<0.001&&l.cn===0)?'checked':''}> Прихід товару</label></div>`:''}
-    ${type==='out'&&!r?`<label class="check"><input type="checkbox" id="oPart"> Частина конуса (кг без зміни кількості конусів)</label>`:''}
+    ${type==='out'&&!r&&hasCn(s)?`<label class="check"><input type="checkbox" id="oPart"> Частина конуса (кг без зміни кількості конусів)</label>`:''}
     ${type==='smp'?`<label class="f">Дата видачі<input id="oDate" type="date" value="${todayStr()}" max="${todayStr()}"></label><p class="hint num" id="oSum"></p>`:type!=='adj'?`<div class="pair">
       ${can('fin')?`<label class="f">${priceLabel}<input id="oPrice" type="number" inputmode="decimal" step="0.01" min="0" placeholder="${pricePh}" value="${r&&r.price?r.price:(type!=='in'&&s.sale?plPrice(s.sale):'')}"></label>`:`<div class="f"><span class="hint">Ціну внесе бухгалтер</span></div>`}
       <label class="f">${type==='res'?'Дата резерву':'Дата операції'}<input id="oDate" type="date" value="${todayStr()}" max="${todayStr()}"></label>
@@ -9226,7 +9374,7 @@ function openOp(type, skuId, resId){
       const dk=(isNaN(fk)?l.kg:fk)-l.kg, dc=(isNaN(fc)?l.cn:fc)-l.cn;
       const sg=v=>v>0?'+':v<0?'−':'';
       $('#oHint').innerHTML = Math.abs(dk)<0.005 && dc===0 ? 'Різниці немає.'
-        : `Різниця: <b class="${dk<0||dc<0?'neg':'pos'}">${sg(dk)}${fmtKg(Math.abs(dk))} кг / ${sg(dc)}${fmtN(Math.abs(dc))} к</b>${dk<0||dc<0?' (нестача)':' (надлишок)'}`;
+        : `Різниця: <b class="${dk<0||dc<0?'neg':'pos'}">${sg(dk)}${fmtQ(s,Math.abs(dk))} ${uOf(s)}${hasCn(s)?` / ${sg(dc)}${fmtN(Math.abs(dc))} к`:''}</b>${dk<0||dc<0?' (нестача)':' (надлишок)'}`;
     };
     $('#oKg').addEventListener('input',du); $('#oCn').addEventListener('input',du);
     return;
@@ -9642,6 +9790,7 @@ document.addEventListener('click', e=>{
   if(d.plsw){ setPriceList(d.plsw); return; }
   if(d.odpl){ setOdPl(d.odpl); return; }
   if(d.eco){ setEco(d.eco==='on'); return; }
+  if(d.appch){ setAppChannel(t, d.appch); return; }
   if(d.opurge){ purgeOrder(t, d.opurge); return; }
   if(d.purgeuser){ purgeUser(t, d.purgeuser); return; }
   if('setpass' in d){ setPass(); return; }
@@ -9684,6 +9833,7 @@ document.addEventListener('click', e=>{
     case 'manualGo': found($('#manualCode').value); break;
     case 'camRetry': lastMiss=''; stopScan(); startCamera(); break;
     case 'siteBtn': toggleSiteMenu(); break;
+    case 'grpBtn': toggleGrpMenu(); break;
     case 'toBottom': goBottom(); break;
     case 'fPick': catF.pick = !catF.pick; viewCatalog(); window.scrollTo(0, 0); break;
     case 'fNoCost': toggleCatF('nocost'); break;
@@ -9706,6 +9856,7 @@ document.addEventListener('change', async e=>{
   if(t.dataset && t.dataset.cfk!==undefined){ cfToggle(t.dataset.cfk, t.value, t.checked); return; }
   if(t.dataset && t.dataset.cfall!==undefined){ cfSetAll(t.dataset.cfall, t.checked); return; }
   if(t.dataset && t.dataset.site!==undefined){ pickSite(t.dataset.site, t.checked); return; }
+  if(t.dataset && t.dataset.grpf!==undefined){ pickGrp(t.dataset.grpf, t.checked); return; }
   if(t.dataset && t.dataset.usite!==undefined){ setUserSite(t.dataset.usite, t.value, t.checked); return; }
   if(t.dataset && t.dataset.photo!==undefined && t.files[0]){
     try{ draftPhotos.push(await compress(t.files[0])); draftPhotos=draftPhotos.slice(0,3); drawSlots(); }
