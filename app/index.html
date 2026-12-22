@@ -13,7 +13,7 @@
 <script>/* ВЕРСІЇ ЗАСТОСУНКУ. Кожна версія лежить у app/v/<id>/, app/ — найновіша.
    Працює та, яку вибрав адмін (app_settings.app_version): нова версія після заливки сама не вмикається.
    ?test — адмін перевіряє версію, не вмикаючи її для інших (до закриття вкладки). */
-window.APP_VER = '2026-12-22-2';
+window.APP_VER = '2026-12-22-3';
 window.verLabel = function(id){ var m = /^(\d{4})-(\d{2})-(\d{2})(?:-(\d+))?$/.exec(String(id||'')); return m ? 'V' + m[3] + '/' + m[2] + '/' + m[1] + (m[4] ? '-' + m[4] : '') : String(id||''); };
 window.verUrl = function(id){ return '/app/v/' + id + '/'; };
 (function(){ try{
@@ -912,6 +912,8 @@ nav.tabs .tabbtn[aria-current="true"] svg,nav.tabs [data-tab][aria-current="true
 .pgrp{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
 .pgrp button{border:0;background:none;padding:7px 14px;border-radius:999px;font-size:14px;font-weight:600;color:var(--ink)}
 .pgrp button.on{background:var(--gold);color:#fff}
+.pgrp button[aria-disabled="true"]{opacity:.35}
+.fgrp{margin:0 0 4px}
 .chip.grp{background:var(--indigo-soft);color:var(--gold-deep)}
 .odl-f label{font-size:12px;color:var(--muted)}
 .odl-f input{display:block;width:100%;margin-top:2px;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:9px 8px;color:var(--ink)}
@@ -1574,6 +1576,10 @@ const PHRASES = {
     'Каталог':'Catalogo',
     'Кашемір':'Cashmere',
     'Клієнт':'Cliente',
+    'Пряжа на конусах: облік у кг і конусах, ціни €/кг.':'Filato su coni: kg e coni, prezzi €/kg.',
+    'Пряжа в мотках: облік у кг, без конусів, ціни €/кг.':'Filato in matasse: kg, senza coni, prezzi €/kg.',
+    'Пряжа в клубках: облік у штуках, ціни €/шт.':'Filato in gomitoli: pezzi, prezzi €/pz.',
+    'Аксесуари: лише назва, облік у штуках, ціни €/шт.':'Accessori: solo nome, pezzi, prezzi €/pz.',
     'Застосувати для всіх':'Applica per tutti',
     'Завантажуємо список версій…':'Caricamento delle versioni…',
     'Перевірити':'Verifica',
@@ -2692,6 +2698,10 @@ const PHRASES = {
     'Каталог':'Catalogue',
     'Кашемір':'Cashmere',
     'Клієнт':'Customer',
+    'Пряжа на конусах: облік у кг і конусах, ціни €/кг.':'Yarn on cones: kg and cones, prices €/kg.',
+    'Пряжа в мотках: облік у кг, без конусів, ціни €/кг.':'Yarn in hanks: kg, no cones, prices €/kg.',
+    'Пряжа в клубках: облік у штуках, ціни €/шт.':'Yarn in balls: pieces, prices €/pc.',
+    'Аксесуари: лише назва, облік у штуках, ціни €/шт.':'Accessories: name only, pieces, prices €/pc.',
     'Застосувати для всіх':'Apply for everyone',
     'Завантажуємо список версій…':'Loading versions…',
     'Перевірити':'Check',
@@ -9163,13 +9173,20 @@ function openSkuForm(id, copyFrom){
   draftHex = (s && s.hex) || '';
   draftComp = b && b.comp && b.comp.length ? b.comp.map(x=>({...x})) : [{f:'',p:''}];
   const nextCode = nextSkuCode();
+  const g0 = b ? grpOf(b) : (CAT_GRP.length === 1 ? CAT_GRP[0] : 'bob');
+  /* по картці вже був рух — одиницю (кг ↔ шт) міняти не можна */
+  const moved = !!s && (S.ops.some(o=>o.sku===s.id) || S.reserves.some(o=>o.lines.some(li=>li.sku===s.id)));
+  const lockU = c => moved && ((c==='klu'||c==='acc') !== isPcs(s));
   openSheet(`${head(s?'Коригування картки SKU':src?'Новий SKU — копія':'Новий SKU')}
     <div id="ferr"></div>
+    <div class="f" style="margin-bottom:4px">Група товару</div>
+    <div class="pgrp fgrp" role="radiogroup" aria-label="Група товару">${GROUPS.map(([c,n])=>`<button type="button" role="radio" class="${c===g0?'on':''}" data-fgrp="${c}" aria-checked="${c===g0}" ${lockU(c)?'aria-disabled="true" title="По картці вже є рух товару — одиницю (кг ↔ шт) змінити не можна"':''}>${n}</button>`).join('')}</div>
+    <input type="hidden" id="fGrp" value="${g0}">
+    <p class="hint" id="fGrpHint" style="margin:0 0 10px"></p>
     <div class="photos" id="photoSlots"></div>
     <label class="f" id="fMakerWrap">Виробник<input id="fMaker" value="${esc(b?.maker||'')}" placeholder="Filati Biagioli" list="makers" autocomplete="off"></label>
     <datalist id="makers">${[...new Set(liveSkus().map(x=>x.maker).filter(Boolean))].map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
     <label class="f"><span id="fArtL">Артикул</span><input id="fArt" value="${esc(b?.art||'')}" placeholder="LANA MERINO 2/28" autocomplete="off"></label>
-    <label class="f">Група товару<select id="fGrp">${GROUPS.map(([c,n])=>`<option value="${c}" ${c===(b?grpOf(b):'bob')?'selected':''}>${n}${c==='klu'||c==='acc'?' (шт)':' (кг)'}</option>`).join('')}</select></label>
     <label class="f" id="fMeterWrap">Nm<input id="fMeter" type="text" value="${esc(b?.meter||'')}" placeholder="2/28" autocomplete="off"></label>
     ${s ? `<div class="f" style="font-size:14px;color:var(--muted);margin-bottom:6px">Склад: <b style="color:var(--ink)">${esc(siteTag(siteOf(s)))}</b> — змінюється лише переміщенням</div>`
         : (mySites().length > 1
@@ -9202,17 +9219,34 @@ function openSkuForm(id, copyFrom){
     <label class="f">Стелаж №<input id="fShelf" value="${esc(b?.shelf||'')}" placeholder="Необов'язково" autocomplete="off" maxlength="20"></label>
     <label class="f">Примітка<textarea id="fNote" rows="2">${esc(b?.note||'')}</textarea></label>
     <button class="btn" id="fSave" data-id="${id||''}" style="width:100%">${s?'Зберегти зміни':'Додати SKU'}</button>
-  `);
+  `, 'pk');   // повна висота: при зміні групи вікно не стрибає
   drawSlots();
   drawComp();
-  fGrpUpd(); $('#fGrp').addEventListener('change', fGrpUpd);
+  fGrpUpd();
+  document.querySelectorAll('[data-fgrp]').forEach(bt => bt.addEventListener('click', () => {
+    if(bt.getAttribute('aria-disabled')==='true'){ toast(bt.title, 2600, true); return; }
+    $('#fGrp').value = bt.dataset.fgrp;
+    document.querySelectorAll('[data-fgrp]').forEach(x => { const on = x === bt; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
+    fGrpUpd();
+  }));
   // Показаний код рахувався по пам'яті — звіряємо з базою, бо хтось міг
   // створити картку щойно, а свіжі дані приходять раз на 45 с.
   if(!s) freeSkuCode('').then(c=>{ const el=$('#fCode'); if(el && el.value===nextCode) el.value=c; });
 }
 /* штуки: без конусів і Nm, ціна й прихід — за штуку */
+const GRP_FORM = {
+  bob:{hint:'Пряжа на конусах: облік у кг і конусах, ціни €/кг.', art:'LANA MERINO 2/28', nm:'2/28'},
+  mot:{hint:'Пряжа в мотках: облік у кг, без конусів, ціни €/кг.', art:'Caprice in Hanks', nm:'1/2000'},
+  klu:{hint:'Пряжа в клубках: облік у штуках, ціни €/шт.', art:'Gomitolo Soft 50 g', nm:'1/2000'},
+  acc:{hint:'Аксесуари: лише назва, облік у штуках, ціни €/шт.', art:'Спиці кругові 4 мм'}
+};
 function fGrpUpd(){
-  const g = ($('#fGrp')||{}).value || 'bob', pc = g==='klu' || g==='acc', acc = g==='acc';
+  const g = ($('#fGrp')||{}).value || 'bob', pc = g==='klu' || g==='acc', acc = g==='acc', F = GRP_FORM[g] || GRP_FORM.bob;
+  const gh = $('#fGrpHint'); if(gh) gh.textContent = F.hint;
+  const fa = $('#fArt'); if(fa) fa.placeholder = F.art;
+  const fm = $('#fMeter'); if(fm && F.nm) fm.placeholder = F.nm;
+  const h2 = document.querySelector('#panel .panel-head h2');
+  if(h2 && /^Новий SKU/.test(h2.textContent)) h2.textContent = h2.textContent.replace(/^Новий SKU( — копія)?( · .*)?$/, (m, cp) => 'Новий SKU' + (cp || '') + ' · ' + GRP_NAME[g]);
   ['fMakerWrap','fMeterWrap','fYarn'].forEach(i => { const e = $('#'+i); if(e) e.style.display = acc ? 'none' : ''; });
   const al = $('#fArtL'); if(al) al.textContent = acc ? 'Назва' : 'Артикул';
   document.querySelectorAll('#panel .fu').forEach(e => { e.textContent = pc ? 'шт' : 'кг'; });
