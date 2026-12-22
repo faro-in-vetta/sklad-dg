@@ -6436,6 +6436,26 @@ function wCell(content, o){
 }
 /* доставка в інвойсі: сума, якщо платить клієнт і її пораховано; інакше пояснення */
 const invShipText = o => oShip(o) > 0 ? fmtEur(oShip(o)) : tr(o.shipMode === 'client' && !o.pickedAt ? 'уточнюється' : 'безкоштовно');
+/* реквізити Diamant Group Filati S.r.l. — лише в документах заявок інтернет-магазину (o.source==='shop') */
+const SHOP_PAY_T={
+  it:{sec:'Dati per il pagamento',ben:'Beneficiario',bank:'Banca',ref:'Causale',vat:'P.IVA e C.F.',note:'Indicare la causale per identificare il pagamento. La proforma è valida 48 ore: in assenza di pagamento la richiesta viene annullata automaticamente.'},
+  en:{sec:'Payment details',ben:'Beneficiary',bank:'Bank',ref:'Payment reference',vat:'VAT no.',note:'Please quote the payment reference so we can identify your payment. The proforma is valid for 48 hours; without payment the request is cancelled automatically.'},
+  uk:{sec:'Реквізити для оплати',ben:'Отримувач',bank:'Банк',ref:'Призначення платежу',vat:'P.IVA / C.F.',note:'Вкажіть призначення платежу, щоб ми впізнали оплату. Проформа дійсна 48 годин; без оплати заявка скасовується автоматично.'}};
+function shopSellerDocx(){
+  const T=SHOP_PAY_T[LANG]||SHOP_PAY_T.en;
+  return wP([{t:'Diamant Group Filati S.r.l.',b:true,sz:16},{t:' · Via dei Faggi, 2 – 47842 San Giovanni in Marignano (RN), Italia · '+T.vat+' '+(LANG==='en'?'IT':'')+'04887130401 · marketing@dgfilati.online',sz:16,color:'777777'}],{space:160});
+}
+function shopPayDocx(o){
+  const T=SHOP_PAY_T[LANG]||SHOP_PAY_T.en;
+  const row=(k,v,b)=>wP([{t:k+': ',color:'777777',sz:17},{t:v,b:!!b,sz:17}],{space:30});
+  return wP([{t:T.sec,b:true,sz:24,font:'Georgia'}],{border:true,space:120})
+    + row(T.ben,'Diamant Group Filati S.r.l., Via dei Faggi 2, 47842 San Giovanni in Marignano (RN), Italia')
+    + row(T.bank,'Banca Monte dei Paschi di Siena — Filiale di Riccione (cod. 792), Via Armando Diaz 43, 47838 Riccione (RN), Italia')
+    + row('IBAN','IT36 Y010 3024 1010 0000 1475 257',true)
+    + row('BIC / SWIFT','PASCITM1731',true)
+    + row(T.ref,orderNo(o),true)
+    + wP([{t:T.note,sz:16,color:'777777'}],{space:120});
+}
 function invoiceDocx(o, opt){
   // Кожне поле пряжі — власна колонка, рядок лишається в один рівень.
   // Шрифт дрібніший, ніж був, бо колонок стало більше.
@@ -6497,6 +6517,7 @@ function invoiceDocx(o, opt){
   const body =
     wP([{t:'Diamant Group Filati',b:true,sz:38,font:'Georgia'}],{space:0})
     + wP([{t:'P R E M I U M   I T A L I A N   S T O C K   Y A R N',sz:15,color:'B68C5A'}],{border:true,space:200})
+    + (o.source==='shop'?shopSellerDocx():'')
     + wP([{t:tr((opt&&opt.title)||'Замовлення № ')+orderNo(o),b:true,sz:30}],{space:160})
     + meta
     + `<w:p><w:pPr><w:spacing w:after="120"/></w:pPr></w:p>`
@@ -6508,6 +6529,7 @@ function invoiceDocx(o, opt){
     + logist
     + `<w:p><w:pPr><w:spacing w:after="80"/></w:pPr></w:p>`
     + moneyEnd
+    + (o.source==='shop'?shopPayDocx(o):'')
     + (o.comment?wP([{t:tr('Коментар: '),color:'777777',sz:17},{t:o.comment,sz:17}]):'')
     + (hasSmp(o)?wP([{t:tr('Пробники надані безкоштовно.'),sz:17,color:'777777'}],{space:40}):'')
     + `<w:p><w:pPr><w:spacing w:after="20"/></w:pPr>
