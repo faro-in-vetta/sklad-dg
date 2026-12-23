@@ -13,7 +13,7 @@
 <script>/* ВЕРСІЇ ЗАСТОСУНКУ. Кожна версія лежить у app/v/<id>/, app/ — найновіша.
    Працює та, яку вибрав адмін (app_settings.app_version): нова версія після заливки сама не вмикається.
    ?test — адмін перевіряє версію, не вмикаючи її для інших (до закриття вкладки). */
-window.APP_VER = '2026-12-23-4';
+window.APP_VER = '2026-12-23-5';
 window.verLabel = function(id){ var m = /^(\d{4})-(\d{2})-(\d{2})(?:-(\d+))?$/.exec(String(id||'')); return m ? 'V' + m[3] + '/' + m[2] + '/' + m[1] + (m[4] ? '-' + m[4] : '') : String(id||''); };
 window.verUrl = function(id){ return '/app/v/' + id + '/'; };
 (function(){ try{
@@ -52,9 +52,19 @@ window.verUrl = function(id){ return '/app/v/' + id + '/'; };
   var k = Object.keys(localStorage).filter(function(x){ return /^sb-.*-auth-token$/.test(x); })[0];
   var s = k && JSON.parse(localStorage.getItem(k)), tok = s && (s.access_token || (s.currentSession && s.currentSession.access_token));
   if(!tok) return;
-  fetch('https://yoxoqdigrfjkcfqwnjmj.supabase.co/rest/v1/app_settings?key=eq.app_version&select=value', {headers:{apikey:'sb_publishable_hOxUT36SMVhShYKrycBLGQ_DVjU9WSk', Authorization:'Bearer '+tok}})
-    .then(function(r){ return r.ok ? r.json() : []; }).then(function(a){ var v = a && a[0] && a[0].value;
-      if(v && v !== window.APP_VER){ if(window.ADMIN_AUTO) window.enableTest(); else location.replace(window.verUrl(v) + location.hash); } }).catch(function(){});
+  var U = 'https://yoxoqdigrfjkcfqwnjmj.supabase.co/rest/v1/', H = {apikey:'sb_publishable_hOxUT36SMVhShYKrycBLGQ_DVjU9WSk', Authorization:'Bearer '+tok};
+  /* Чи це адмін — питаємо базу (my_access), а не лише позначку в браузері: інакше першого разу
+     після заливки адміна перекидало на активну версію раніше, ніж нова встигала його впізнати. */
+  var NEWEST = /^\/app\/(index\.html)?$/.test(location.pathname) && !sessionStorage.getItem('sklad-no-auto');
+  Promise.all([
+    fetch(U + 'app_settings?key=eq.app_version&select=value', {headers:H}).then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; }),
+    NEWEST ? fetch(U + 'rpc/my_access', {method:'POST', headers:Object.assign({'Content-Type':'application/json'}, H), body:'{}'}).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }) : Promise.resolve(null)
+  ]).then(function(res){
+    var a = res[0], v = a && a[0] && a[0].value, acc = res[1];
+    var adm = !!(acc && (acc.role === 'admin' || (acc[0] && acc[0].role === 'admin')));
+    if(NEWEST && acc) try{ localStorage.setItem('sklad-adm', adm ? '1' : '0'); }catch(e){}
+    if(v && v !== window.APP_VER){ if(window.ADMIN_AUTO || (NEWEST && adm)){ window.ADMIN_AUTO = true; window.enableTest(); } else location.replace(window.verUrl(v) + location.hash); }
+  }).catch(function(){});
 }catch(e){} })();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
@@ -1093,6 +1103,7 @@ nav.tabs button{padding-bottom:2px}
 .odrest{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#FFF6D6;border:1px solid #F0DC8C;color:#5A4A1A;border-radius:10px;padding:8px 10px;margin:0 0 12px;font-size:13px}
 .odrest span{flex:1;min-width:160px}
 .odrest .btn{width:auto;min-height:30px;height:30px;padding:0 12px;font-size:13px}
+.sc .legend.scl{justify-content:center;flex-wrap:wrap;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line)}
 .sc .legend .lt::before{width:16px;height:0;border-radius:0;background:none;border-top:2px dashed var(--muted);vertical-align:3px}
 .scw{overflow-x:auto;margin:2px 0 0}
 .sci{position:relative}
@@ -1114,7 +1125,7 @@ nav.tabs button{padding-bottom:2px}
 .scx b{font-weight:600}
 .moms{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:4px}
 .mom{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--bg);font-variant-numeric:tabular-nums}
-.mom i{width:7px;height:7px;border-radius:50%;flex:none}
+.mom i{width:10px;height:10px;border-radius:3px;flex:none}
 .mom.up{color:#2E7D4F}.mom.dn{color:var(--red)}.mom.eq{color:var(--muted)}
 .bar .cols i em.neg{color:var(--red)}
 .odl-f input.over{border-color:var(--red);background:var(--red-soft)}
@@ -8710,7 +8721,6 @@ function statChart(title, rows, series, fmt){
   const BW = series.length > 1 ? 26 : 34, GAP = 3, GW = series.length * BW + (series.length - 1) * GAP;
   const col = 100 / n;
   return `<div class="box sc"><h3>${title}</h3>
-    <div class="legend">${series.map(([,nm,c])=>`<span style="--c:${c}">${nm}</span>`).join('')}${n > 1 ? '<span class="lt">тренд</span>' : ''}</div>
     <div class="scw"><div class="sci" style="min-width:${Math.max(n * 112, 0)}px">
       <div class="scp">
         ${grid.map(v => `<div class="scg${v === 0 ? ' z' : ''}" style="top:${y(v)}%"><span>${fmt(v)}</span></div>`).join('')}
@@ -8721,6 +8731,7 @@ function statChart(title, rows, series, fmt){
       </div>
       <div class="scx">${rows.map((r, i) => `<div class="${r.month === cm ? 'cur' : ''}"><b>${mLabel(r.month)}</b>${i ? `<div class="moms">${series.map(([k,, c]) => momHtml(r[k] || 0, rows[i - 1][k] || 0, c)).join('')}</div>` : ''}</div>`).join('')}</div>
     </div></div>
+    <div class="legend scl">${series.map(([,nm,c])=>`<span style="--c:${c}">${nm}</span>`).join('')}${n > 1 ? '<span class="lt">тренд</span>' : ''}</div>
   </div>`;
 }
 function viewStats(){
