@@ -13,7 +13,7 @@
 <script>/* ВЕРСІЇ ЗАСТОСУНКУ. Кожна версія лежить у app/v/<id>/, app/ — найновіша.
    Працює та, яку вибрав адмін (app_settings.app_version): нова версія після заливки сама не вмикається.
    ?test — адмін перевіряє версію, не вмикаючи її для інших (до закриття вкладки). */
-window.APP_VER = '2026-12-23-1';
+window.APP_VER = '2026-12-23-2';
 window.verLabel = function(id){ var m = /^(\d{4})-(\d{2})-(\d{2})(?:-(\d+))?$/.exec(String(id||'')); return m ? 'V' + m[3] + '/' + m[2] + '/' + m[1] + (m[4] ? '-' + m[4] : '') : String(id||''); };
 window.verUrl = function(id){ return '/app/v/' + id + '/'; };
 (function(){ try{
@@ -8656,9 +8656,7 @@ function viewStats(){
     </div>
     ${statChart('Відвантаження і маржа по місяцях, €', rows.filter(r=>r.month>=CHART_FROM), [['rev','відвантаження','var(--green)'],['margin','маржа','var(--gold)']], statNum)}
     ${statChart('Відвантаження в грошах: Європа і Україна, €', rows.filter(r=>r.month>=CHART_FROM), [['revEu','Європа','var(--gold)'],['revUa','Україна','#2F5DA8']], statNum)}
-    ${statChart('Відвантаження в кг: Європа і Україна', rows.filter(r=>r.month>=CHART_FROM), [['kgEu','Європа','var(--gold)'],['kgUa','Україна','#2F5DA8']], statNum)}
     ${statChart('Заявки по місяцях (внесено в базу), €', omRows, [['eu','Європа','var(--gold)'],['ua','Україна','#2F5DA8']], statNum)}
-    ${statChart('Заявки по місяцях (внесено в базу), кг', omRows, [['kgEu','Європа','var(--gold)'],['kgUa','Україна','#2F5DA8']], statNum)}
     ${statChart('Прихід і відвантаження по місяцях, кг', rows.filter(r=>r.month>=CHART_FROM).map(r=>Object.assign({}, r, {sellKg:(r.outKg||0)+(r.smpKg||0)})), [['inKg','прихід','var(--red)'],['sellKg','відвантаження','var(--green)', r=>r.smpKg?` (${tr('у т.ч. пробники')} ${fmtKg(r.smpKg)} ${t('unit.kg')})`:'']], statNum)}
     <div class="box"><h3>Помісячно</h3>
       <div class="tbl-wrap"><table class="t num">
