@@ -13,7 +13,7 @@
 <script>/* ВЕРСІЇ ЗАСТОСУНКУ. Кожна версія лежить у app/v/<id>/, app/ — найновіша.
    Працює та, яку вибрав адмін (app_settings.app_version): нова версія після заливки сама не вмикається.
    ?test — адмін перевіряє версію, не вмикаючи її для інших (до закриття вкладки). */
-window.APP_VER = '2026-12-23-5';
+window.APP_VER = '2026-12-23-6';
 window.verLabel = function(id){ var m = /^(\d{4})-(\d{2})-(\d{2})(?:-(\d+))?$/.exec(String(id||'')); return m ? 'V' + m[3] + '/' + m[2] + '/' + m[1] + (m[4] ? '-' + m[4] : '') : String(id||''); };
 window.verUrl = function(id){ return '/app/v/' + id + '/'; };
 (function(){ try{
@@ -1637,6 +1637,7 @@ const PHRASES = {
     'Каталог':'Catalogo',
     'Кашемір':'Cashmere',
     'Клієнт':'Cliente',
+    'Маржа по відвантаженому товару: Європа і Україна, €':'Margine sulla merce spedita: Europa e Ucraina, €',
     'Почати нову':'Inizia nuovo',
     'Відновлено незбережену заявку від':'Ripristinato ordine non salvato del',
     'тренд':'tendenza',
@@ -2790,6 +2791,7 @@ const PHRASES = {
     'Каталог':'Catalogue',
     'Кашемір':'Cashmere',
     'Клієнт':'Customer',
+    'Маржа по відвантаженому товару: Європа і Україна, €':'Margin on shipped goods: Europe and Ukraine, €',
     'Почати нову':'Start new',
     'Відновлено незбережену заявку від':'Restored unsaved order from',
     'тренд':'trend',
@@ -6184,7 +6186,11 @@ const oRetKg = o => o.lines.reduce((t,li)=>t+(+li.retKg||0),0);
 const hasRet = o => o.lines.some(li=>+li.retKg>0||+li.retCones>0);
 const oKg = o => o.lines.reduce((t,li)=>t+(isPcs(skuById(li.sku))?0:lq(li)),0);   // штуки у вагу не входять
 const oCn = o => o.lines.reduce((t,li)=>t+lc(li),0);
-const oSum = o => o.lines.reduce((t,li)=>t+(li.sample?0:lq(li)*li.price),0);
+/* Сума позиції округлюється до центів, «Разом» складається з округлених позицій —
+   так рахує бухгалтерія і клієнт, перевіряючи проформу (заявка 26/0000392: 1 188,47 €, а не 1 188,44 €). */
+const m2 = v => { v = +v || 0; return Math.round(v * 100 + (v >= 0 ? 1e-6 : -1e-6)) / 100; };
+const liSum = (li, q) => li.sample ? 0 : m2((q == null ? lq(li) : q) * (+li.price || 0));
+const oSum = o => m2(o.lines.reduce((t,li)=>t+liSum(li),0));
 const oDeliv = o => +o.delivery || 0;
 const oShip = o => o.shipMode==='client' ? oDeliv(o) : 0;   // йде в інвойс
 const oCar = o => o.shipMode==='client' ? 0 : oDeliv(o);    // наші витрати
@@ -6473,7 +6479,7 @@ function viewReserves(){
 }
 function lineHtml(o, li, i){
   const s=skuById(li.sku)||{};
-  return `<div class="oli"><div class="odl-h"><span class="lno">${i+1}</span>${skuRowZ(s)}</div><div class="sub num oliq">${qtyTxt(s, lq(li), lc(li))}${li.sample?' · <span class="stg st-sample">пробник</span>':(seeSale()?` · ${fmtEur(li.price)}/${uOf(s)} = <b>${fmtEur(lq(li)*li.price)}</b>`:'')}</div></div>`;
+  return `<div class="oli"><div class="odl-h"><span class="lno">${i+1}</span>${skuRowZ(s)}</div><div class="sub num oliq">${qtyTxt(s, lq(li), lc(li))}${li.sample?' · <span class="stg st-sample">пробник</span>':(seeSale()?` · ${fmtEur(li.price)}/${uOf(s)} = <b>${fmtEur(liSum(li))}</b>`:'')}</div></div>`;
 }
 function orderActions(o){
   if(isArch(o)) return can('fin') && o.archivedAt && o.status==='shipped' ? [`<button class="btn small ghost" data-ounarc="${o.id}">Повернути до списку</button>`] : [];
@@ -6614,7 +6620,7 @@ function drawOrderEditor(err){
   odStash();
   const o=OD.id?oById(OD.id):null;
   const clients=[...new Set([...S.reserves.map(x=>x.client),...S.ops.filter(x=>x.type==='out').map(x=>x.party)].filter(Boolean))];
-  const tot = OD.lines.reduce((t,li)=>{ const kg=parseFloat(li.kg)||0, c=parseInt(li.cones)||0, p=li.sample?0:(parseFloat(li.price)||0), pc=isPcs(skuById(li.sku)); return {kg:t.kg+(pc?0:kg),pc:t.pc+(pc?kg:0),cn:t.cn+c,sum:t.sum+kg*p}; },{kg:0,pc:0,cn:0,sum:0});
+  const tot = OD.lines.reduce((t,li)=>{ const kg=parseFloat(li.kg)||0, c=parseInt(li.cones)||0, p=li.sample?0:(parseFloat(li.price)||0), pc=isPcs(skuById(li.sku)); return {kg:t.kg+(pc?0:kg),pc:t.pc+(pc?kg:0),cn:t.cn+c,sum:t.sum+m2(kg*p)}; },{kg:0,pc:0,cn:0,sum:0});
   openSheet(`${head('Заявка № '+OD.title)}
     ${!OD.id && OD_RESTORED ? `<div class="odrest"><span><span>Відновлено незбережену заявку від</span> <b class="num">${fmtDate(new Date(OD_RESTORED).toISOString())} ${new Date(OD_RESTORED).toTimeString().slice(0,5)}</b></span><button type="button" class="btn ghost" data-oddiscard>Почати нову</button></div>` : ''}
     ${o && oStage(o)!=='res' ? '<p class="hint" style="color:var(--red);margin:0 0 10px">Заявка вже в роботі. Зміни перерахують суму й резерв. Якщо оплату вже прийнято або відвантаження дозволено — перевірте дебіторку.</p>' : ''}
@@ -6858,7 +6864,7 @@ function invoiceDocx(o, opt){
       + wCell(num(isPcs(x)?`${fmtN(q)} ${tr('шт')}`:fmtKg(q)),{w:W[6]})
       + wCell(num(hasCn(x)?fmtN(c):'—'),{w:W[7]})
       + wCell(num(li.sample?'—':fmtEur(li.price)+(isPcs(x)?'/'+tr('шт'):'')),{w:W[8]})
-      + wCell(num(li.sample?tr('пробник'):fmtEur(q*li.price)),{w:W[9]})
+      + wCell(num(li.sample?tr('пробник'):fmtEur(m2(q*li.price))),{w:W[9]})
       + `</w:tr>`;
   }).join('');
   const table=`<w:tbl><w:tblPr><w:tblW w:w="9780" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${W.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${head}${rows}<w:tr>${wCell(wP([{t:`${tr('Разом')}: ${fmtN(o.lines.length)} SKU`,b:true,sz:17}],{space:0}),{w:W.slice(0,6).reduce((a,b)=>a+b,0),fill:'FAF7F2'}).replace('w:type="dxa"/>','w:type="dxa"/><w:gridSpan w:val="6"/>')}${[fmtKg(oKg(o)),fmtN(oCn(o)),'',fmtEur(oSum(o))].map((v,k)=>wCell(wP([{t:v,b:true,sz:17}],{align:'center',space:0}),{w:W[6+k],fill:'FAF7F2'})).join('')}</w:tr></w:tbl>`;
@@ -6943,7 +6949,7 @@ function openInvoice(id){
       <td class="ip-s" data-l="Складники">${cell(compText(x.comp))}</td>
       <td class="c" data-l="Кг">${isPcs(x)?`${fmtN(q)} ${uOf(x)}`:fmtKg(q)}</td><td class="c" data-l="Конусів">${hasCn(x)?fmtN(c):'—'}</td>
       <td class="c" data-l="Ціна, €/кг">${li.sample?'—':fmtEur(li.price)+(isPcs(x)?'/'+uOf(x):'')}</td>
-      <td class="c" data-l="Сума, €">${li.sample?'пробник':fmtEur(q*li.price)}</td></tr>`;}).join('');
+      <td class="c" data-l="Сума, €">${li.sample?'пробник':fmtEur(m2(q*li.price))}</td></tr>`;}).join('');
   openSheet(`${head('Замовлення № '+orderNo(o))}
     <div class="ipfit"><div class="invprev">
       <div class="ip-top"><div class="ip-co">Diamant Group Filati</div><div class="ip-sub">Premium Italian Stock Yarn</div></div>
@@ -7435,7 +7441,7 @@ function openOrderFix(id){
     o.lines.forEach((li,i)=>{ const c=$(`[data-fxsm="${i}"]`), w=$(`[data-fxpw="${i}"]`), p=$(`[data-fxp="${i}"]`);
       if(!c) return;
       if(w) w.style.display=c.checked?'none':'';
-      if(!c.checked){ smp=false; sum+=lq(li)*(parseFloat(p&&p.value)||0); } });
+      if(!c.checked){ smp=false; sum+=m2(lq(li)*(parseFloat(p&&p.value)||0)); } });
     const tw=$('#fxTermsWrap'); if(tw) tw.style.display=smp?'none':'';
     const h=$('#fxHint'); if(h) h.innerHTML = smp ? 'Усі позиції — пробники: заявка лишиться без оплати.' : `Разом до оплати: <b>${fmtEur(sum)}</b>`;
   };
@@ -7506,7 +7512,7 @@ function openReturn(id){
     <button class="btn out" data-rtsave="${id}" style="width:100%">Провести повернення</button>`);
   const upd=()=>{ let kg=0,cn=0,sum=0;
     o.lines.forEach((li,i)=>{ const k=parseFloat($(`[data-rtk="${i}"]`).value)||0, c=parseInt($(`[data-rtc="${i}"]`).value)||0;
-      kg+=k; cn+=c; if(!li.sample) sum+=k*li.price; });
+      kg+=k; cn+=c; if(!li.sample) sum+=m2(k*li.price); });
     $('#rtHint').innerHTML = kg||cn ? `Повертається ${fmtKg(kg)} кг / ${fmtN(cn)} к${sum?` · сума заявки зменшиться на <b>${fmtEur(sum)}</b>`:''}` : 'Вкажіть кількість хоча б в одній позиції.';
   };
   o.lines.forEach((li,i)=>{ $(`[data-rtk="${i}"]`).addEventListener('input',upd); $(`[data-rtc="${i}"]`).addEventListener('input',upd); });
@@ -7533,7 +7539,7 @@ function saveReturn(id){
     const li=o.lines[i], x=skuById(li.sku)||{};
     S.ops.push({id:uid(),sku:li.sku,type:'ret',sample:!!li.sample,kg,cones:cn,price:li.sample?0:li.price,who:S.current,at,party:o.client,comment:`Повернення заявки № ${orderNo(o)}${reason?': '+reason:''}`,order:o.id});
     li.retKg=Math.round(((+li.retKg||0)+kg)*100)/100; li.retCones=(+li.retCones||0)+cn;
-    if(!li.sample) sum+=kg*li.price;
+    if(!li.sample) sum+=m2(kg*li.price);
   });
   o.returns=o.returns||[]; o.returns.push({id:uid(),at,by:S.current,reason,sum:+sum.toFixed(2),items:items.map(({i,kg,cn})=>({sku:o.lines[i].sku,kg,cones:cn}))});
   const txt=items.map(({i,kg,cn})=>`${(skuById(o.lines[i].sku)||{}).art}: ${fmtKg(kg)} кг / ${fmtN(cn)} к`).join('; ');
@@ -8643,20 +8649,28 @@ function monthly(){
     const r = m[k] || (m[k]={month:k,inKg:0,inCn:0,inSum:0,fillKg:0,fillCn:0,fillSum:0,outKg:0,outCn:0,rev:0,revEu:0,revUa:0,cogs:0,smpKg:0,smpCost:0,ship:0,car:0,shipExp:0});
     const rk = (o.order && PL[o.order]==='ua') ? 'revUa' : 'revEu';
     const kk = rk==='revUa' ? 'kgUa' : 'kgEu';
-    if(o.type==='out'){ r[rk] += o.kg*(o.price||0); r[kk] = (r[kk]||0) + kq; }
-    else if(o.type==='ret' && !o.sample){ r[rk] -= o.kg*(o.price||0); r[kk] = (r[kk]||0) - kq; }
+    const px = rk==='revUa' ? 'Ua' : 'Eu', c0 = cost[o.sku]||0, add = (f, v) => { r[f+px] = (r[f+px]||0) + v; };
+    if(o.type==='out') add('cogs', o.kg*c0);
+    else if(o.type==='ret' && !o.sample) add('cogs', -o.kg*c0);
+    if(o.type==='smp') add('smpC', o.kg*c0);
+    else if(o.type==='ret' && o.sample) add('smpC', -o.kg*c0);
+    if(o.type==='out'){ r[rk] += m2(o.kg*(o.price||0)); r[kk] = (r[kk]||0) + kq; }
+    else if(o.type==='ret' && !o.sample){ r[rk] -= m2(o.kg*(o.price||0)); r[kk] = (r[kk]||0) - kq; }
     if(o.type==='in' && o.at < DB_FILL_END){ r.fillKg+=kq; r.fillCn+=o.cones; r.fillSum+=o.kg*(o.price||0); }
     else if(o.type==='in'){ r.inKg+=kq; r.inCn+=o.cones; r.inSum+=o.kg*(o.price||0); }
     if(o.type==='ret' && o.sample){ r.smpKg-=kq; r.smpCost-=o.kg*(cost[o.sku]||0); }
-    else if(o.type==='ret'){ r.outKg-=kq; r.outCn-=o.cones; r.rev-=o.kg*(o.price||0); r.cogs-=o.kg*(cost[o.sku]||0); }
+    else if(o.type==='ret'){ r.outKg-=kq; r.outCn-=o.cones; r.rev-=m2(o.kg*(o.price||0)); r.cogs-=o.kg*(cost[o.sku]||0); }
     if(o.type==='smp'){ r.smpKg+=kq; r.smpCost+=o.kg*(cost[o.sku]||0); }
-    if(o.type==='out'){ r.outKg+=kq; r.outCn+=o.cones; r.rev+=o.kg*(o.price||0); r.cogs+=o.kg*(cost[o.sku]||0); }
+    if(o.type==='out'){ r.outKg+=kq; r.outCn+=o.cones; r.rev+=m2(o.kg*(o.price||0)); r.cogs+=o.kg*(cost[o.sku]||0); }
   });
   S.reserves.forEach(o=>{ if(!seesSite(siteOf(o))||o.status!=='shipped'||!oDeliv(o)||!o.shippedAt) return;
     const k=o.shippedAt.slice(0,7);
     const r=m[k]||(m[k]={month:k,inKg:0,inCn:0,inSum:0,fillKg:0,fillCn:0,fillSum:0,outKg:0,outCn:0,rev:0,revEu:0,revUa:0,cogs:0,smpKg:0,smpCost:0,ship:0,car:0,shipExp:0});
-    r.ship+=oShip(o); r.car+=oCar(o); r.shipExp+=oCar(o); });
-  return Object.values(m).sort((a,b)=>a.month.localeCompare(b.month)).map(r=>Object.assign(r,{margin:r.rev-r.cogs-r.smpCost-r.shipExp}));
+    r.ship+=oShip(o); r.car+=oCar(o); r.shipExp+=oCar(o);
+    const px = o.pl==='ua' ? 'Ua' : 'Eu'; r['shipExp'+px] = (r['shipExp'+px]||0) + oCar(o); });
+  return Object.values(m).sort((a,b)=>a.month.localeCompare(b.month)).map(r=>Object.assign(r,{margin:r.rev-r.cogs-r.smpCost-r.shipExp,
+    marginEu:(r.revEu||0)-(r.cogsEu||0)-(r.smpCEu||0)-(r.shipExpEu||0),
+    marginUa:(r.revUa||0)-(r.cogsUa||0)-(r.smpCUa||0)-(r.shipExpUa||0)}));
 }
 /* Заявки по місяцях — усе, що внесено в базу як заявка (за датою створення), лише в €:
    сума товару без доставки й пробників; анульовані не рахуються. Склади — як у шапці. */
@@ -8785,6 +8799,7 @@ function viewStats(){
       <div class="kpi"><b>Прострочено</b><div class="${ovd.length?'neg':''}">${pc(ovd.length,inv.length)}%</div><span class="ksub">${ovd.length} з ${inv.length} · ${fmtEur0(ovdSum)} (${pc(ovdSum,invSum)}% суми)</span></div>
     </div>
     ${statChart('Відвантаження і маржа по місяцях, €', rows.filter(r=>r.month>=CHART_FROM), [['rev','відвантаження','var(--green)'],['margin','маржа','var(--gold)']], statNum)}
+    ${statChart('Маржа по відвантаженому товару: Європа і Україна, €', rows.filter(r=>r.month>=CHART_FROM), [['marginEu','Європа','var(--green)'],['marginUa','Україна','var(--gold)']], statNum)}
     ${statChart('Прихід і відвантаження по місяцях, кг', rows.filter(r=>r.month>=CHART_FROM).map(r=>Object.assign({}, r, {sellKg:(r.outKg||0)+(r.smpKg||0)})), [['inKg','прихід','var(--red)'],['sellKg','відвантаження','var(--green)', r=>r.smpKg?` (${tr('у т.ч. пробники')} ${fmtKg(r.smpKg)} ${t('unit.kg')})`:'']], statNum)}
     ${statChart('Відвантаження в грошах: Європа і Україна, €', rows.filter(r=>r.month>=CHART_FROM), [['revEu','Європа','var(--gold)'],['revUa','Україна','#2F5DA8']], statNum)}
     ${statChart('Заявки по місяцях (внесено в базу), €', omRows, [['eu','Європа','var(--gold)'],['ua','Україна','#2F5DA8']], statNum)}
@@ -9039,7 +9054,7 @@ async function exportXlsx(opt){
   const res = [];
   S.reserves.filter(o=>inPer(o.at)).sort((a,b)=>(orderYY(a)-orderYY(b))||(a.no-b.no)).forEach(o=>o.lines.forEach((li,i)=>{ const x=skuById(li.sku)||{}; const q=lq(li); res.push({
     '№':orderNo(o),'Позиція':i+1,'Створено':new Date(o.at),'Менеджер':uname(o.who),'Клієнт':o.client,'Бренд':x.maker||'','Артикул':x.art||'','Колір':x.color||'','Склад':compText(x.comp),
-    'Тип':T(li.sample?'Пробники':'Продаж'),'Кг':q,'Конусів':lc(li),'Ціна, €/кг':li.sample?'':li.price,'Сума, €':li.sample?'':+(q*li.price).toFixed(2),
+    'Тип':T(li.sample?'Пробники':'Продаж'),'Кг':q,'Конусів':lc(li),'Ціна, €/кг':li.sample?'':li.price,'Сума, €':li.sample?'':m2(q*li.price),
     'Повернено, кг':(+o.lines[i].retKg||0)||'','Коробок':i===0?oBoxes(o):'','Нетто, кг':i===0?+oKg(o).toFixed(2):'','Брутто, кг':i===0?+oGross(o).toFixed(2):'','Доставка на заявку, €':i===0&&oShip(o)?+oShip(o).toFixed(2):'','Перевізник, €':i===0&&oCar(o)?+oCar(o).toFixed(2):'','Перевізник':i===0?(o.carrierName||''):'','Разом по заявці, €':i===0?+oTotal(o).toFixed(2):'','Умови':T(o.sample?'Без оплати':o.terms==='prepay'?'Передоплата':`Відтермінування ${o.days} дн.`),'Статус':T(stageLabel(o)),
     'Оплачено':o.sample?'—':T(o.paid?'так':(oPaid(o)>0?'частково':'ні')),'Оплачено, €':i===0&&oPaid(o)?+oPaid(o).toFixed(2):'','Залишок, €':i===0?+oOwed(o).toFixed(2):'','Дата оплати':o.paidAt?new Date(o.paidAt):'','Оплатити до':o.due?new Date(o.due):'',
     'Відвантажено':o.shippedAt?new Date(o.shippedAt):'','Анульовано':o.cancelledAt?new Date(o.cancelledAt):'','Причина анулювання':o.cancelReason||''}); }));
