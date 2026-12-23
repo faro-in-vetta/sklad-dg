@@ -13,7 +13,7 @@
 <script>/* ВЕРСІЇ ЗАСТОСУНКУ. Кожна версія лежить у app/v/<id>/, app/ — найновіша.
    Працює та, яку вибрав адмін (app_settings.app_version): нова версія після заливки сама не вмикається.
    ?test — адмін перевіряє версію, не вмикаючи її для інших (до закриття вкладки). */
-window.APP_VER = '2026-12-22-4';
+window.APP_VER = '2026-12-23-1';
 window.verLabel = function(id){ var m = /^(\d{4})-(\d{2})-(\d{2})(?:-(\d+))?$/.exec(String(id||'')); return m ? 'V' + m[3] + '/' + m[2] + '/' + m[1] + (m[4] ? '-' + m[4] : '') : String(id||''); };
 window.verUrl = function(id){ return '/app/v/' + id + '/'; };
 (function(){ try{
@@ -1583,6 +1583,20 @@ const PHRASES = {
     'Каталог':'Catalogo',
     'Кашемір':'Cashmere',
     'Клієнт':'Cliente',
+    'Відвантаження в кг: Європа і Україна':'Spedito in kg: Europa e Ucraina',
+    'Заявки по місяцях (внесено в базу), кг':'Ordini per mese (inseriti nel database), kg',
+    'Заявки, кг':'Ordini, kg',
+    'Відвантажено цього місяця':'Spedito nel mese',
+    'Відвантаження і маржа по місяцях, €':'Spedito e margine per mese, €',
+    'Відвантаження в грошах: Європа і Україна, €':'Spedito in euro: Europa e Ucraina, €',
+    'Прихід і відвантаження по місяцях, кг':'Carico e spedito per mese, kg',
+    'Відвантаження, кг':'Spedito, kg',
+    'Відвантаження, €':'Spedito, €',
+    'Відвантаження, конусів':'Spedito, coni',
+    'Заявки по місяцях (внесено в базу), €':'Ordini per mese (inseriti nel database), €',
+    'Заявки, шт':'Ordini, n.',
+    'Заявки, €':'Ordini, €',
+    'Заявки — усе, що внесено в базу як заявка, за датою створення: сума й кілограми товару без доставки й пробників (кг — без штучних груп), анульовані не враховуються. Відвантаження рахуються за датою відвантаження.':'Ordini: tutto ciò che è stato inserito nel database come ordine, per data di creazione; importo e kg della merce senza spedizione e campioni (kg senza i gruppi a pezzi), gli ordini annullati non sono conteggiati. Le spedizioni si contano per data di spedizione.',
     'Дата створення заявки':'Data di creazione dell\'ordine',
     'Вільно кг':'Disponibile kg',
     'Лише вільні до продажу':'Solo disponibili alla vendita',
@@ -2127,7 +2141,7 @@ const PHRASES = {
     'Вимкнути режим налагодження':'Disattiva la modalità di debug',
     'Вимкнений. Видалити назавжди можна лише те, за чим не стоїть рух товару чи гроші. Решта — через анулювання, повернення й коригування.':'Disattivata. Si elimina definitivamente solo ciò dietro cui non ci sono movimenti di merce o denaro. Il resto passa da annullamento, reso e rettifica.',
     'Присвоюється автоматично, по наростаючій. Змінити не можна. Якщо цей код хтось займе раніше, картка отримає наступний вільний — застосунок скаже, який саме.':'Assegnato automaticamente, in ordine crescente. Non modificabile. Se qualcun altro occupa prima questo codice, la scheda prende il primo libero e l\'applicazione dice quale.',
-    'Собівартість і вартість пробників рахуються за ціною закупівлі, позначеною галочкою в картці SKU. Доставка, яку оплачує клієнт, транзитна: вона не дохід, бо тими ж коштами оплачується перевізник. У витрати потрапляє лише те, що ми доплатили самі (рахунок перевізника мінус сума від клієнта). Маржа = продажі − собівартість − пробники − витрати на доставку.':'Il costo del venduto e il valore della campionatura si calcolano sul prezzo di acquisto spuntato nella scheda SKU. La spedizione pagata dal cliente è una partita di giro: non è un ricavo, perché con quegli stessi soldi si paga il corriere. Nei costi entra solo quello che abbiamo aggiunto noi (fattura del corriere meno l\'importo del cliente). Margine = vendite − costo del venduto − campionatura − costi di spedizione.',
+    'Собівартість і вартість пробників рахуються за ціною закупівлі, позначеною галочкою в картці SKU. Доставка, яку оплачує клієнт, транзитна: вона не дохід, бо тими ж коштами оплачується перевізник. У витрати потрапляє лише те, що ми доплатили самі (рахунок перевізника мінус сума від клієнта). Маржа = відвантаження − собівартість − пробники − витрати на доставку.':'Il costo del venduto e il valore della campionatura si calcolano sul prezzo di acquisto spuntato nella scheda SKU. La spedizione pagata dal cliente è una partita di giro: non è un ricavo, perché con quegli stessi soldi si paga il corriere. Nei costi entra solo quello che abbiamo aggiunto noi (fattura del corriere meno l\'importo del cliente). Margine = spedito − costo del venduto − campionatura − costi di spedizione.',
     'усі робочі права: ціни й собівартість, дозвіл на відвантаження, відмітка оплат, повернення, анулювання, дебіторка, аналітика, експорт. Людей і доступи не створює й не вимикає':'tutti i permessi operativi: prezzi e costo, autorizzazione alla spedizione, registrazione dei pagamenti, resi, annullamenti, crediti, analisi, esportazione. Non crea né disattiva persone e accessi',
     'прихід товару, нові SKU й фото, коригування залишків, збірка та відвантаження заявок, пробники. Цін продажу, дебіторки та історії не бачить':'carico merce, nuovi SKU e foto, rettifiche di giacenza, preparazione e spedizione degli ordini, campionatura. Non vede i prezzi di vendita, i crediti e lo storico',
     'Відновити з копії':'Ripristina da una copia',
@@ -2717,6 +2731,20 @@ const PHRASES = {
     'Каталог':'Catalogue',
     'Кашемір':'Cashmere',
     'Клієнт':'Customer',
+    'Відвантаження в кг: Європа і Україна':'Shipments in kg: Europe and Ukraine',
+    'Заявки по місяцях (внесено в базу), кг':'Orders by month (entered into database), kg',
+    'Заявки, кг':'Orders, kg',
+    'Відвантажено цього місяця':'Shipped this month',
+    'Відвантаження і маржа по місяцях, €':'Shipments and margin by month, €',
+    'Відвантаження в грошах: Європа і Україна, €':'Shipments in euro: Europe and Ukraine, €',
+    'Прихід і відвантаження по місяцях, кг':'Goods in and shipments by month, kg',
+    'Відвантаження, кг':'Shipped, kg',
+    'Відвантаження, €':'Shipped, €',
+    'Відвантаження, конусів':'Shipped, cones',
+    'Заявки по місяцях (внесено в базу), €':'Orders by month (entered into database), €',
+    'Заявки, шт':'Orders, qty',
+    'Заявки, €':'Orders, €',
+    'Заявки — усе, що внесено в базу як заявка, за датою створення: сума й кілограми товару без доставки й пробників (кг — без штучних груп), анульовані не враховуються. Відвантаження рахуються за датою відвантаження.':'Orders: everything entered into the database as an order, by creation date; goods amount and kg without delivery and samples (kg without piece groups), cancelled orders are not counted. Shipments are counted by shipment date.',
     'Дата створення заявки':'Order creation date',
     'Вільно кг':'Available kg',
     'Лише вільні до продажу':'Available for sale only',
@@ -3261,7 +3289,7 @@ const PHRASES = {
     'Вимкнути режим налагодження':'Turn off debug mode',
     'Вимкнений. Видалити назавжди можна лише те, за чим не стоїть рух товару чи гроші. Решта — через анулювання, повернення й коригування.':'Off. Only records with no goods movement or money behind them can be deleted for good. Everything else goes through cancellation, returns and adjustments.',
     'Присвоюється автоматично, по наростаючій. Змінити не можна. Якщо цей код хтось займе раніше, картка отримає наступний вільний — застосунок скаже, який саме.':'Assigned automatically in ascending order. Not editable. If someone takes this code first, the card gets the next free one and the app tells you which.',
-    'Собівартість і вартість пробників рахуються за ціною закупівлі, позначеною галочкою в картці SKU. Доставка, яку оплачує клієнт, транзитна: вона не дохід, бо тими ж коштами оплачується перевізник. У витрати потрапляє лише те, що ми доплатили самі (рахунок перевізника мінус сума від клієнта). Маржа = продажі − собівартість − пробники − витрати на доставку.':'Cost of goods and sample value are taken from the purchase price ticked on the SKU card. Delivery paid by the customer is a pass-through: it is not revenue, because the same money pays the carrier. Only what we topped up ourselves goes into costs (carrier invoice minus the amount from the customer). Margin = sales − cost − samples − delivery costs.',
+    'Собівартість і вартість пробників рахуються за ціною закупівлі, позначеною галочкою в картці SKU. Доставка, яку оплачує клієнт, транзитна: вона не дохід, бо тими ж коштами оплачується перевізник. У витрати потрапляє лише те, що ми доплатили самі (рахунок перевізника мінус сума від клієнта). Маржа = відвантаження − собівартість − пробники − витрати на доставку.':'Cost of goods and sample value are taken from the purchase price ticked on the SKU card. Delivery paid by the customer is a pass-through: it is not revenue, because the same money pays the carrier. Only what we topped up ourselves goes into costs (carrier invoice minus the amount from the customer). Margin = shipments − cost − samples − delivery costs.',
     'усі робочі права: ціни й собівартість, дозвіл на відвантаження, відмітка оплат, повернення, анулювання, дебіторка, аналітика, експорт. Людей і доступи не створює й не вимикає':'all operational permissions: prices and cost, shipment authorisation, payment records, returns, cancellations, receivables, analytics, export. Does not create or disable people and access',
     'прихід товару, нові SKU й фото, коригування залишків, збірка та відвантаження заявок, пробники. Цін продажу, дебіторки та історії не бачить':'goods in, new SKUs and photos, stock adjustments, picking and shipping orders, samples. Does not see sale prices, receivables or history',
     'Відновити з копії':'Restore from a backup',
@@ -8519,8 +8547,9 @@ function monthly(){
     const kq = PCS.has(o.sku) ? 0 : o.kg;      // кг — лише кг-групи; штуки йдуть тільки в гроші
     const r = m[k] || (m[k]={month:k,inKg:0,inCn:0,inSum:0,fillKg:0,fillCn:0,fillSum:0,outKg:0,outCn:0,rev:0,revEu:0,revUa:0,cogs:0,smpKg:0,smpCost:0,ship:0,car:0,shipExp:0});
     const rk = (o.order && PL[o.order]==='ua') ? 'revUa' : 'revEu';
-    if(o.type==='out') r[rk] += o.kg*(o.price||0);
-    else if(o.type==='ret' && !o.sample) r[rk] -= o.kg*(o.price||0);
+    const kk = rk==='revUa' ? 'kgUa' : 'kgEu';
+    if(o.type==='out'){ r[rk] += o.kg*(o.price||0); r[kk] = (r[kk]||0) + kq; }
+    else if(o.type==='ret' && !o.sample){ r[rk] -= o.kg*(o.price||0); r[kk] = (r[kk]||0) - kq; }
     if(o.type==='in' && o.at < DB_FILL_END){ r.fillKg+=kq; r.fillCn+=o.cones; r.fillSum+=o.kg*(o.price||0); }
     else if(o.type==='in'){ r.inKg+=kq; r.inCn+=o.cones; r.inSum+=o.kg*(o.price||0); }
     if(o.type==='ret' && o.sample){ r.smpKg-=kq; r.smpCost-=o.kg*(cost[o.sku]||0); }
@@ -8533,6 +8562,21 @@ function monthly(){
     const r=m[k]||(m[k]={month:k,inKg:0,inCn:0,inSum:0,fillKg:0,fillCn:0,fillSum:0,outKg:0,outCn:0,rev:0,revEu:0,revUa:0,cogs:0,smpKg:0,smpCost:0,ship:0,car:0,shipExp:0});
     r.ship+=oShip(o); r.car+=oCar(o); r.shipExp+=oCar(o); });
   return Object.values(m).sort((a,b)=>a.month.localeCompare(b.month)).map(r=>Object.assign(r,{margin:r.rev-r.cogs-r.smpCost-r.shipExp}));
+}
+/* Заявки по місяцях — усе, що внесено в базу як заявка (за датою створення), лише в €:
+   сума товару без доставки й пробників; анульовані не рахуються. Склади — як у шапці. */
+function ordMonthly(){
+  const m = {};
+  S.reserves.forEach(o => {
+    if(o.status==='cancelled' || !o.at || !seesSite(siteOf(o))) return;
+    const k = o.at.slice(0,7);
+    const r = m[k] || (m[k] = {month:k, n:0, sum:0, eu:0, ua:0, kg:0, kgEu:0, kgUa:0});
+    const v = oSum(o);
+    const kg = o.lines.reduce((t,li)=>{ const x = skuById(li.sku); return t + (li.sample || (x && isPcs(x)) ? 0 : lq(li)); }, 0);
+    r.n++; r.sum += v; r[o.pl==='ua' ? 'ua' : 'eu'] += v;
+    r.kg += kg; r[o.pl==='ua' ? 'kgUa' : 'kgEu'] += kg;
+  });
+  return m;
 }
 const SHADES = {
   'Білі й бежеві':[['Bianco ottico','#FAFAF7'],['Panna','#F3EEDD'],['Ecrù','#E8DCC2'],['Avorio','#EFE6D2'],['Sabbia','#D9C7A3'],['Beige','#CDB891'],['Cammello','#B8905E'],['Nocciola','#9C7652']],
@@ -8562,6 +8606,9 @@ function statChart(title, rows, series, fmt){
 }
 function viewStats(){
   const rows = monthly();
+  const OM = ordMonthly();
+  const omRows = Object.values(OM).filter(r=>r.month>=CHART_FROM).sort((a,b)=>a.month.localeCompare(b.month));
+  const omTot = Object.values(OM).reduce((t,r)=>({n:t.n+r.n, sum:t.sum+r.sum, kg:t.kg+r.kg}), {n:0, sum:0, kg:0});
   const tot = rows.reduce((t,r)=>{for(const k in r) if(k!=='month') t[k]=(t[k]||0)+r[k]; return t;},{});
     const cur = rows.find(r=>r.month===todayStr().slice(0,7)) || {rev:0,margin:0,outKg:0,smpKg:0,shipExp:0,cogs:0,smpCost:0};
   const inv = S.reserves.filter(o=>o.status==='shipped' && !allSmp(o));
@@ -8601,22 +8648,26 @@ function viewStats(){
       <div class="pt"><b>${t('sku.markup')}</b><div class="v ${avgMk!==null&&avgMk<0?'neg':'pos'}">${fmtPct(avgMk)}</div><b>середня по залишку</b></div>
     </div>
     <div class="kpis num">
-      <div class="kpi"><b>Продажі цього місяця</b><div>${fmtEur0(cur.rev)}</div>${SHOW_PL_SPLIT?(()=>{ const m=todayStr().slice(0,7), sh=S.reserves.filter(o=>o.status==='shipped'&&!allSmp(o)&&(o.shippedAt||'').slice(0,7)===m);
-        return `<span class="ksub">Європа ${fmtEur0(sh.filter(o=>o.pl!=='ua').reduce((t,o)=>t+oTotal(o),0))} · Україна ${fmtEur0(sh.filter(o=>o.pl==='ua').reduce((t,o)=>t+oTotal(o),0))}</span>`; })():''}<span class="ksub"><span>продано</span> ${fmtKg((cur.outKg||0)+(cur.smpKg||0))} кг${cur.smpKg?` <span>(з пробниками)</span>`:''}</span></div>
-      <div class="kpi"><b>Маржа цього місяця</b><div class="${cur.margin<0?'neg':''}">${fmtEur0(cur.margin)}</div><span class="ksub"><span>продажі</span> ${fmtEur0(cur.rev||0)} − <span>собівартість</span> ${fmtEur0(cur.cogs||0)}${cur.smpCost?` − <span>пробники</span> ${fmtEur0(cur.smpCost)}`:''}${cur.shipExp?` − <span>доставка</span> ${fmtEur0(cur.shipExp)}`:''}</span></div>
+      <div class="kpi"><b>Відвантажено цього місяця</b><div>${fmtEur0(cur.rev)}</div>${SHOW_PL_SPLIT?(()=>{ const m=todayStr().slice(0,7), sh=S.reserves.filter(o=>o.status==='shipped'&&!allSmp(o)&&(o.shippedAt||'').slice(0,7)===m);
+        return `<span class="ksub">Європа ${fmtEur0(sh.filter(o=>o.pl!=='ua').reduce((t,o)=>t+oTotal(o),0))} · Україна ${fmtEur0(sh.filter(o=>o.pl==='ua').reduce((t,o)=>t+oTotal(o),0))}</span>`; })():''}<span class="ksub"><span>відвантажено</span> ${fmtKg((cur.outKg||0)+(cur.smpKg||0))} кг${cur.smpKg?` <span>(з пробниками)</span>`:''}</span></div>
+      <div class="kpi"><b>Маржа цього місяця</b><div class="${cur.margin<0?'neg':''}">${fmtEur0(cur.margin)}</div><span class="ksub"><span>відвантаження</span> ${fmtEur0(cur.rev||0)} − <span>собівартість</span> ${fmtEur0(cur.cogs||0)}${cur.smpCost?` − <span>пробники</span> ${fmtEur0(cur.smpCost)}`:''}${cur.shipExp?` − <span>доставка</span> ${fmtEur0(cur.shipExp)}`:''}</span></div>
       <div class="kpi"><b>Не оплачено накладних</b><div class="${unp.length?'neg':''}">${pc(unp.length,inv.length)}%</div><span class="ksub">${unp.length} з ${inv.length} · ${fmtEur0(unpSum)} (${pc(unpSum,invSum)}% суми)</span></div>
       <div class="kpi"><b>Прострочено</b><div class="${ovd.length?'neg':''}">${pc(ovd.length,inv.length)}%</div><span class="ksub">${ovd.length} з ${inv.length} · ${fmtEur0(ovdSum)} (${pc(ovdSum,invSum)}% суми)</span></div>
     </div>
-    ${statChart('Продажі і маржа по місяцях, €', rows.filter(r=>r.month>=CHART_FROM), [['rev','продажі','var(--green)'],['margin','маржа','var(--gold)']], statNum)}
-    ${statChart('Продажі в грошах: Європа і Україна, €', rows.filter(r=>r.month>=CHART_FROM), [['revEu','Європа','var(--gold)'],['revUa','Україна','#2F5DA8']], statNum)}
-    ${statChart('Прихід і продажі по місяцях, кг', rows.filter(r=>r.month>=CHART_FROM).map(r=>Object.assign({}, r, {sellKg:(r.outKg||0)+(r.smpKg||0)})), [['inKg','прихід','var(--red)'],['sellKg','продажі','var(--green)', r=>r.smpKg?` (${tr('у т.ч. пробники')} ${fmtKg(r.smpKg)} ${t('unit.kg')})`:'']], statNum)}
+    ${statChart('Відвантаження і маржа по місяцях, €', rows.filter(r=>r.month>=CHART_FROM), [['rev','відвантаження','var(--green)'],['margin','маржа','var(--gold)']], statNum)}
+    ${statChart('Відвантаження в грошах: Європа і Україна, €', rows.filter(r=>r.month>=CHART_FROM), [['revEu','Європа','var(--gold)'],['revUa','Україна','#2F5DA8']], statNum)}
+    ${statChart('Відвантаження в кг: Європа і Україна', rows.filter(r=>r.month>=CHART_FROM), [['kgEu','Європа','var(--gold)'],['kgUa','Україна','#2F5DA8']], statNum)}
+    ${statChart('Заявки по місяцях (внесено в базу), €', omRows, [['eu','Європа','var(--gold)'],['ua','Україна','#2F5DA8']], statNum)}
+    ${statChart('Заявки по місяцях (внесено в базу), кг', omRows, [['kgEu','Європа','var(--gold)'],['kgUa','Україна','#2F5DA8']], statNum)}
+    ${statChart('Прихід і відвантаження по місяцях, кг', rows.filter(r=>r.month>=CHART_FROM).map(r=>Object.assign({}, r, {sellKg:(r.outKg||0)+(r.smpKg||0)})), [['inKg','прихід','var(--red)'],['sellKg','відвантаження','var(--green)', r=>r.smpKg?` (${tr('у т.ч. пробники')} ${fmtKg(r.smpKg)} ${t('unit.kg')})`:'']], statNum)}
     <div class="box"><h3>Помісячно</h3>
       <div class="tbl-wrap"><table class="t num">
-        <thead><tr><th>Місяць</th><th>Внесено в базу, кг</th><th>Прихід, кг</th><th>Закупівля</th><th>Продажі, кг</th><th>Продажі, €</th><th>Собівартість</th><th>Доставка: витрати</th><th>Пробники, кг</th><th>Пробники, €</th><th>Маржа</th></tr></thead>
-        <tbody>${[...rows].reverse().map(r=>`<tr><td>${mLabel(r.month)}</td><td>${r.fillKg?fmtKg(r.fillKg):'—'}</td><td>${fmtKg(r.inKg)}</td><td>${fmtEur0(r.inSum)}</td><td>${fmtKg(r.outKg)}</td><td>${fmtEur0(r.rev)}</td><td>${fmtEur0(r.cogs)}</td><td class="${r.shipExp?'neg':''}">${r.shipExp?'−'+fmtEur0(r.shipExp):'0 €'}</td><td>${fmtKg(r.smpKg)}</td><td>${fmtEur0(r.smpCost)}</td><td class="${r.margin<0?'neg':'pos'}">${fmtEur0(r.margin)}</td></tr>`).join('')}
-        <tr class="tot"><td>Разом</td><td>${fmtKg(tot.fillKg||0)}</td><td>${fmtKg(tot.inKg||0)}</td><td>${fmtEur0(tot.inSum||0)}</td><td>${fmtKg(tot.outKg||0)}</td><td>${fmtEur0(tot.rev||0)}</td><td>${fmtEur0(tot.cogs||0)}</td><td class="${tot.shipExp?'neg':''}">${tot.shipExp?'−'+fmtEur0(tot.shipExp):'0 €'}</td><td>${fmtKg(tot.smpKg||0)}</td><td>${fmtEur0(tot.smpCost||0)}</td><td>${fmtEur0(tot.margin||0)}</td></tr></tbody>
+        <thead><tr><th>Місяць</th><th>Внесено в базу, кг</th><th>Прихід, кг</th><th>Закупівля</th><th>Заявки, кг</th><th>Заявки, €</th><th>Відвантаження, кг</th><th>Відвантаження, €</th><th>Собівартість</th><th>Доставка: витрати</th><th>Пробники, кг</th><th>Пробники, €</th><th>Маржа</th></tr></thead>
+        <tbody>${[...rows].reverse().map(r=>`<tr><td>${mLabel(r.month)}</td><td>${r.fillKg?fmtKg(r.fillKg):'—'}</td><td>${fmtKg(r.inKg)}</td><td>${fmtEur0(r.inSum)}</td><td>${OM[r.month]?fmtKg(OM[r.month].kg):'—'}</td><td>${OM[r.month]?fmtEur0(OM[r.month].sum):'—'}</td><td>${fmtKg(r.outKg)}</td><td>${fmtEur0(r.rev)}</td><td>${fmtEur0(r.cogs)}</td><td class="${r.shipExp?'neg':''}">${r.shipExp?'−'+fmtEur0(r.shipExp):'0 €'}</td><td>${fmtKg(r.smpKg)}</td><td>${fmtEur0(r.smpCost)}</td><td class="${r.margin<0?'neg':'pos'}">${fmtEur0(r.margin)}</td></tr>`).join('')}
+        <tr class="tot"><td>Разом</td><td>${fmtKg(tot.fillKg||0)}</td><td>${fmtKg(tot.inKg||0)}</td><td>${fmtEur0(tot.inSum||0)}</td><td>${fmtKg(omTot.kg)}</td><td>${fmtEur0(omTot.sum)}</td><td>${fmtKg(tot.outKg||0)}</td><td>${fmtEur0(tot.rev||0)}</td><td>${fmtEur0(tot.cogs||0)}</td><td class="${tot.shipExp?'neg':''}">${tot.shipExp?'−'+fmtEur0(tot.shipExp):'0 €'}</td><td>${fmtKg(tot.smpKg||0)}</td><td>${fmtEur0(tot.smpCost||0)}</td><td>${fmtEur0(tot.margin||0)}</td></tr></tbody>
       </table></div>
-      <p class="sub" style="color:var(--muted);font-size:13px;margin:8px 0 0">Собівартість і вартість пробників рахуються за ціною закупівлі, позначеною галочкою в картці SKU. Доставка, яку оплачує клієнт, транзитна: вона не дохід, бо тими ж коштами оплачується перевізник. У витрати потрапляє лише те, що ми доплатили самі (рахунок перевізника мінус сума від клієнта). Маржа = продажі − собівартість − пробники − витрати на доставку.</p>
+      <p class="sub" style="color:var(--muted);font-size:13px;margin:8px 0 0">Собівартість і вартість пробників рахуються за ціною закупівлі, позначеною галочкою в картці SKU. Доставка, яку оплачує клієнт, транзитна: вона не дохід, бо тими ж коштами оплачується перевізник. У витрати потрапляє лише те, що ми доплатили самі (рахунок перевізника мінус сума від клієнта). Маржа = відвантаження − собівартість − пробники − витрати на доставку.</p>
+      <p class="sub" style="color:var(--muted);font-size:13px;margin:6px 0 0">Заявки — усе, що внесено в базу як заявка, за датою створення: сума й кілограми товару без доставки й пробників (кг — без штучних груп), анульовані не враховуються. Відвантаження рахуються за датою відвантаження.</p>
       <p class="sub" style="color:var(--muted);font-size:13px;margin:6px 0 0">Внесено в базу — наявний асортимент, занесений до 1 грудня 2026 р. Це не закупівля, тому в прихід і на графік не йде.</p>
     </div>
     <button class="btn" data-export style="width:100%">Експорт в Excel</button>`;
@@ -8865,7 +8916,7 @@ async function exportXlsx(opt){
     'Оплачено':o.sample?'—':T(o.paid?'так':(oPaid(o)>0?'частково':'ні')),'Оплачено, €':i===0&&oPaid(o)?+oPaid(o).toFixed(2):'','Залишок, €':i===0?+oOwed(o).toFixed(2):'','Дата оплати':o.paidAt?new Date(o.paidAt):'','Оплатити до':o.due?new Date(o.due):'',
     'Відвантажено':o.shippedAt?new Date(o.shippedAt):'','Анульовано':o.cancelledAt?new Date(o.cancelledAt):'','Причина анулювання':o.cancelReason||''}); }));
   const mon = monthly().filter(r=>(!opt.from||r.month>=opt.from.slice(0,7))&&(!opt.to||r.month<=opt.to.slice(0,7))).map(r=>({'Місяць':r.month,'Внесено в базу, кг':+r.fillKg.toFixed(2),'Внесено в базу, €':+r.fillSum.toFixed(2),'Прихід, кг':+r.inKg.toFixed(2),'Прихід, конусів':r.inCn,'Закупівля, €':+r.inSum.toFixed(2),
-    'Продажі, кг':+r.outKg.toFixed(2),'Продажі, конусів':r.outCn,'Продажі, €':+r.rev.toFixed(2),'Доставка від клієнтів (транзит), €':+(r.ship||0).toFixed(2),'Рахунки перевізників, €':+(r.car||0).toFixed(2),'Наші витрати на доставку, €':+(r.shipExp||0).toFixed(2),'Собівартість, €':+r.cogs.toFixed(2),'Пробники, кг':+r.smpKg.toFixed(2),'Пробники за собівартістю, €':+r.smpCost.toFixed(2),'Маржа, €':+r.margin.toFixed(2)}));
+    'Відвантаження, кг':+r.outKg.toFixed(2),'Відвантаження, конусів':r.outCn,'Відвантаження, €':+r.rev.toFixed(2),'Доставка від клієнтів (транзит), €':+(r.ship||0).toFixed(2),'Рахунки перевізників, €':+(r.car||0).toFixed(2),'Наші витрати на доставку, €':+(r.shipExp||0).toFixed(2),'Собівартість, €':+r.cogs.toFixed(2),'Пробники, кг':+r.smpKg.toFixed(2),'Пробники за собівартістю, €':+r.smpCost.toFixed(2),'Маржа, €':+r.margin.toFixed(2)}));
   const wb = XLSX.utils.book_new();
   const addSheet = (rows,name,dateCols)=>{
     const ws = XLSX.utils.json_to_sheet(rows,{cellDates:true});
