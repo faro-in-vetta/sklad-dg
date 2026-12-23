@@ -13,7 +13,7 @@
 <script>/* ВЕРСІЇ ЗАСТОСУНКУ. Кожна версія лежить у app/v/<id>/, app/ — найновіша.
    Працює та, яку вибрав адмін (app_settings.app_version): нова версія після заливки сама не вмикається.
    ?test — адмін перевіряє версію, не вмикаючи її для інших (до закриття вкладки). */
-window.APP_VER = '2026-12-23-2';
+window.APP_VER = '2026-12-23-3';
 window.verLabel = function(id){ var m = /^(\d{4})-(\d{2})-(\d{2})(?:-(\d+))?$/.exec(String(id||'')); return m ? 'V' + m[3] + '/' + m[2] + '/' + m[1] + (m[4] ? '-' + m[4] : '') : String(id||''); };
 window.verUrl = function(id){ return '/app/v/' + id + '/'; };
 (function(){ try{
@@ -8346,6 +8346,10 @@ async function drawVerList(){
   try{ const r = await fetch('/app/versions.json', {cache:'no-store'}); if(r.ok) list = await r.json(); }catch(e){}
   if(!Array.isArray(list) || !list.length) list = [{id: window.APP_VER, note: ''}];
   const active = S.appVer || list[0].id;
+  /* показуємо лише 3 останні версії; якщо у всіх працює старіша — вона теж лишається в списку */
+  const full = list;
+  list = full.slice(0, 3);
+  if(!list.some(v => v.id === active)){ const a = full.find(v => v.id === active) || {id: active, note: ''}; list.push(a); }
   if(!$('#verList')) return;
   $('#verList').innerHTML = list.map(v => `<label class="vrow"><input type="radio" name="appver" value="${esc(v.id)}" ${v.id===active?'checked':''}>
       <span class="vtx"><b>${esc(window.verLabel(v.id))}</b>${v.id===active?' <span class="chip free">працює у всіх</span>':''}${v.id===window.APP_VER?' <span class="chip">ця вкладка</span>':''}${v.note?`<span class="sub">${esc(v.note)}</span>`:''}</span>
