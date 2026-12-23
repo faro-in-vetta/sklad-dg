@@ -7014,15 +7014,14 @@ addEventListener('orientationchange', ()=>setTimeout(fitInv, 120));
    у кабінеті клієнта статус «Очікуємо оплату» і документ. */
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const pfLangGuess = o => /\b(ital(y|ia)|IT)\b/i.test(String(o.comment||'')) ? 'it' : 'en';
-function openShopPf(id){
+async function openShopPf(id){
   const o=oById(id); if(!o||o.source!=='shop'||!can('fin')||oStage(o)!=='wait'||boxNeed(o)) return;
-  const g=pfLangGuess(o);
+  openSheet(`${head('№ '+ordNoH(o)+' · на погодження')}<p class="hint">Завантажуємо дані клієнта з магазину…</p>`, 'mini');
+  const d=await pfPrefill(o); if(!oById(id)) return;
   openSheet(`${head('№ '+ordNoH(o)+' · на погодження')}
     <p style="margin:0 0 10px"><b data-notr>${esc(o.client)}</b> · ${o.lines.length} ${pos(o.lines.length)} · ${fmtEur(oTotal(o))}${oShip(o)?` (з доставкою ${fmtEur(oShip(o))})`:''}</p>
     ${o.lines.some(li=>!li.sample && !(+li.price>0)) ? '<p class="hint"><span class="neg">У заявці є позиції без ціни. Спершу перевірте ціни.</span></p>' : ''}
-    <label class="f">Мова проформи<select id="pfLang">
-      <option value="it" ${g==='it'?'selected':''}>Italiano</option><option value="en" ${g==='en'?'selected':''}>English</option><option value="uk">Українська</option>
-    </select></label>
+    ${pfFields(o,d)}
     <p class="hint">Клієнт отримає в особистому кабінеті проформу (Word) і статус «Очікуємо оплату». Якщо оплати не буде 48 год, заявка анулюється автоматично.</p>
     <p class="hint" id="pfHint"></p>
     <div class="pair"><button class="btn ghost" data-close>Скасувати</button><button class="btn in" data-oshoppfgo="${id}">Надіслати клієнту</button></div>`, 'mini');
@@ -7031,11 +7030,11 @@ let PF_BUSY = false;
 async function sendShopPf(id){
   const o=oById(id); if(!o||o.source!=='shop'||!can('fin')||PF_BUSY) return;
   if(o.lines.some(li=>!li.sample && !(+li.price>0))){ $('#pfHint').innerHTML='<span class="neg">Є позиції без ціни — проформу не надсилаємо.</span>'; return; }
-  const lang=($('#pfLang')||{}).value||'en', btn=document.querySelector('[data-oshoppfgo]');
+  const info=pfReadInfo(o), btn=document.querySelector('[data-oshoppfgo]');
   PF_BUSY=true; if(btn) btn.disabled=true; $('#pfHint').textContent='Надсилаємо…';
   try{
     if(DIRTY || SYNCING){ await new Promise(r=>setTimeout(r, 1500)); }
-    let bytes; const prev=LANG; try{ LANG=lang; bytes=invoiceDocx(o, {title:'Проформа № '}); } finally{ LANG=prev; }
+    const bytes=pfDocx(o, info);
     const pfNo=orderNo(o), path=`${o.id}/${Date.now()}.docx`;
     const up=await db.storage.from('shop-proformas').upload(path, new Blob([bytes],{type:DOCX_MIME}), {contentType:DOCX_MIME, upsert:false});
     if(up.error) throw up.error;
@@ -7053,6 +7052,154 @@ async function sendShopPf(id){
     if(btn) btn.disabled=false;
   }finally{ PF_BUSY=false; }
 }
+/* ===== Проформа у форматі DG (як FattureInCloud): реквізити продавця, клієнт, таблиця з ПДВ, логістика, оплата ===== */
+const PF_T={
+ en:{ordT:'Order',totY:'Total yarn',shipFree:'free of charge',shipTbd:'to be confirmed',sumT:'Summary',sumY:'Yarn',sumS:'Shipping',sumTot:'TOTAL TO PAY',title:'Pro Forma no.',date:'Date',dear:'Dear',vatid:'VAT ID',fisc:'FISCAL CODE',desc:'Description',price:'Price',qty:'Quantity',net:'Net amount',vat:'VAT',tot:'Total amount',
+   nw:'Net weight',comp:'Composition',made:'MADE IN ITALY',smp:'sample — free of charge',ship:'SHIPPING',shipD:'Delivery costs',taxable:'Taxable amount',vatOn:'VAT {p}% on',total:'Total amount',due:'Amount due',
+   logi:'Logistics',box:'Box',wcm:'Width, cm',lcm:'Length, cm',hcm:'Height, cm',vol:'Volume, m³',gross:'Gross weight, kg',boxes:'Total: {n} box(es)',netW:'Net weight',grossW:'Gross weight',
+   pay:'PAYMENT METHOD',bank:'BANK',ben:'BENEFICIARY',ref:'PAYMENT REFERENCE',payBy:'TO BE PAID BY',exT:'VAT exemptions:',notInv:'This document is not valid as invoice, that will be issued after the payment.',page:'page',tel:'tel',mob:'mob',pcs:'pcs',kg:'kg'},
+ it:{ordT:'Ordine',totY:'Totale filati',shipFree:'gratuita',shipTbd:'da definire',sumT:'Riepilogo',sumY:'Filati',sumS:'Spedizione',sumTot:'TOTALE DA PAGARE',title:'Pro Forma n.',date:'Data',dear:'Spett.le',vatid:'P.IVA',fisc:'CODICE FISCALE',desc:'Descrizione',price:'Prezzo',qty:'Quantità',net:'Imponibile',vat:'IVA',tot:'Totale',
+   nw:'Peso netto',comp:'Composizione',made:'MADE IN ITALY',smp:'campione — omaggio',ship:'SPEDIZIONE',shipD:'Spese di trasporto',taxable:'Imponibile',vatOn:'IVA {p}% su',total:'Totale',due:'Totale da pagare',
+   logi:'Dati logistici',box:'Collo',wcm:'Larghezza, cm',lcm:'Lunghezza, cm',hcm:'Altezza, cm',vol:'Volume, m³',gross:'Peso lordo, kg',boxes:'Totale: {n} colli',netW:'Peso netto',grossW:'Peso lordo',
+   pay:'METODO DI PAGAMENTO',bank:'BANCA',ben:'INTESTATARIO',ref:'CAUSALE',payBy:'DA PAGARE ENTRO IL',exT:'Esenzioni IVA:',notInv:'Il presente documento non costituisce fattura, che verrà emessa dopo il pagamento.',page:'pagina',tel:'tel',mob:'cell',pcs:'pz',kg:'kg'},
+ de:{ordT:'Bestellung',totY:'Summe Garne',shipFree:'kostenlos',shipTbd:'wird bestätigt',sumT:'Zusammenfassung',sumY:'Garne',sumS:'Versand',sumTot:'GESAMTBETRAG ZU ZAHLEN',title:'Pro-Forma Nr.',date:'Datum',dear:'Geschätzte/r',vatid:'USt-IdNr.',fisc:'STEUERNR.',desc:'Beschreibung',price:'Preis',qty:'Menge',net:'Netto-Betrag',vat:'MwSt.',tot:'Gesamtbetrag',
+   nw:'Nettogewicht',comp:'Zusammensetzung',made:'MADE IN ITALY',smp:'Muster — kostenlos',ship:'VERSAND',shipD:'Versandkosten',taxable:'Bemessungsgrundlage',vatOn:'MwSt. {p}% auf',total:'Gesamtbetrag',due:'Zu zahlender Betrag',
+   logi:'Logistik',box:'Karton',wcm:'Breite, cm',lcm:'Länge, cm',hcm:'Höhe, cm',vol:'Volumen, m³',gross:'Bruttogewicht, kg',boxes:'Gesamt: {n} Karton(s)',netW:'Nettogewicht',grossW:'Bruttogewicht',
+   pay:'ZAHLUNGSMETHODE',bank:'BANK',ben:'KONTOINHABER',ref:'VERWENDUNGSZWECK',payBy:'ZU ZAHLEN BIS',exT:'MwSt.-Befreiungen:',notInv:'Dieses Dokument ist keine Rechnung; die Rechnung wird nach der Zahlung ausgestellt.',page:'Seite',tel:'Tel.',mob:'Handy',pcs:'Stk.',kg:'kg'},
+ uk:{ordT:'Замовлення',totY:'Разом за пряжу',shipFree:'безкоштовно',shipTbd:'уточнюється',sumT:'Підсумок',sumY:'Пряжа',sumS:'Доставка',sumTot:'ВСЬОГО ДО ОПЛАТИ',title:'Проформа №',date:'Дата',dear:'Клієнт',vatid:'VAT ID',fisc:'Податковий код',desc:'Опис',price:'Ціна',qty:'Кількість',net:'Сума без ПДВ',vat:'ПДВ',tot:'Сума',
+   nw:'Вага нетто',comp:'Склад',made:'MADE IN ITALY',smp:'пробник — безкоштовно',ship:'ДОСТАВКА',shipD:'Вартість доставки',taxable:'Сума без ПДВ',vatOn:'ПДВ {p}% на',total:'Разом',due:'До оплати',
+   logi:'Логістична інформація',box:'Коробка',wcm:'Ширина, см',lcm:'Довжина, см',hcm:'Висота, см',vol:'Об’єм, м³',gross:'Вага брутто, кг',boxes:'Разом: {n} кор.',netW:'Вага нетто',grossW:'Вага брутто',
+   pay:'СПОСІБ ОПЛАТИ',bank:'БАНК',ben:'ОТРИМУВАЧ',ref:'ПРИЗНАЧЕННЯ ПЛАТЕЖУ',payBy:'ОПЛАТИТИ ДО',exT:'Звільнення від ПДВ:',notInv:'Цей документ не є рахунком-фактурою; рахунок буде виставлено після оплати.',page:'сторінка',tel:'тел.',mob:'моб.',pcs:'шт',kg:'кг'}};
+const PF_EX={ic:'Non imponibile ai sensi dell\'Art. 41, Comma 1, Decreto legge 331/93',exp:'Non imponibile ai sensi dell\'Art. 8, Comma 1, lett. a), D.P.R. 633/72'};
+const PF_SELLER=['DIAMANT GROUP FILATI SRL','Via Dei Faggi 2','47842 San Giovanni in Marignano (RN)','Italy'];
+function pfLogoBytes(){try{const s=(document.querySelector('img.dglogo')||{}).src||'';const b=atob(s.split(',')[1]||'');return Uint8Array.from(b,c=>c.charCodeAt(0));}catch(_){return null;}}
+/* info: {lang:'en'|'it', no, date:Date, due:Date, name, vatId, addr:[рядки], mode:'vat'|'ic'|'exp'} */
+function pfDocx(o, info){
+  const L=PF_T[info.lang]?info.lang:'en', T=PF_T[L], rate=info.mode==='vat'?22:0;
+  const m2=v=>(Math.round(v*100)/100).toFixed(2), DOT=L==='en',num=v=>DOT?m2(v):m2(v).replace('.',',');
+  const eur=v=>{const [i,d]=m2(Math.abs(v)).split('.');return (v<0?'- ':'')+'€ '+i.replace(/\B(?=(\d{3})+(?!\d))/g,DOT?',':'.')+(DOT?'.':',')+d;};
+  const kg=v=>num(v)+' '+T.kg, dt=d=>DOT?d.toISOString().slice(0,10):d.toLocaleDateString(L==='de'?'de-DE':L==='uk'?'uk-UA':'it-IT',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const P=(runs,o2)=>wP(runs,Object.assign({space:0},o2||{}));
+  const NB='<w:tcBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/></w:tcBorders>';
+  const cell=(c,w,o2)=>{o2=o2||{};return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o2.span?`<w:gridSpan w:val="${o2.span}"/>`:''}${o2.fill?`<w:shd w:val="clear" w:fill="${o2.fill}"/>`:''}<w:vAlign w:val="${o2.v||'top'}"/>${o2.b===false?NB:`<w:tcBorders>${['top','left','bottom','right'].map(s=>`<w:${s} w:val="${(o2.bd||{})[s]||'single'}" w:sz="4" w:color="9A9A9A"/>`).join('')}</w:tcBorders>`}<w:tcMar><w:left w:w="70" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tcMar></w:tcPr>${c}</w:tc>`;};
+  const tbl=(W,rows,o2)=>`<w:tbl><w:tblPr><w:tblW w:w="${W.reduce((a,b)=>a+b,0)}" w:type="dxa"/><w:tblLayout w:type="fixed"/>${(o2||{}).nb?'<w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders>':''}</w:tblPr><w:tblGrid>${W.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows.join('')}</w:tbl>`;
+  const media=[];const logo=pfLogoBytes();const EMU=830000;
+  const img=bytes=>{media.push({name:'logo.png',rid:'rIdLogo',bytes});return `<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${EMU}" cy="${EMU}"/><wp:docPr id="1" name="DG"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="1" name="logo.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${EMU}" cy="${EMU}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;};
+  // шапка: лого + продавець
+  const head=tbl([1500,8600],[`<w:tr>${cell(logo?img(logo):P(''),1500,{b:false})}${cell(P([{t:PF_SELLER[0],b:true,sz:15}])+PF_SELLER.slice(1,3).map(t=>P([{t,sz:15}])).join(''),8600,{b:false,v:'center'})}</w:tr>`],{nb:true});
+  // документ + клієнт
+  const left=P([{t:`${T.title} ${info.no}`,b:true,sz:24}],{space:30})+P([{t:`${T.date}: ${dt(info.date)}`,sz:19}],{space:200})
+    +P([{t:T.dear,sz:19}])+P([{t:info.name||o.client||'',b:true,sz:21}])+(info.vatId?P([{t:`${T.vatid}: ${info.vatId}`,sz:19}]):'');
+  const right=(info.addr&&info.addr.length?info.addr:[info.name||o.client||'']).map(t=>P([{t:String(t).toUpperCase(),sz:17,font:'Courier New'}])).join('');
+  const who=tbl([5000,5100],[`<w:tr>${cell(left,5000,{b:false})}${cell(right,5100,{b:false})}</w:tr>`],{nb:true});
+  // позиції
+  const W=[4300,1000,1100,1250,1100,1350];
+  const hd=[T.desc,T.price,T.qty,T.net,`${T.vat} ${rate}%`,T.tot].map((t,i)=>cell(P([{t,b:true,sz:17}],{align:i?'right':'left'}),W[i],{fill:'C9C3C3',v:'center'})).join('');
+  let sNet=0,sVat=0;
+  const money=gross=>{const n=rate?Math.round(gross/(1+rate/100)*100)/100:Math.round(gross*100)/100;return {n,v:Math.round((gross-n)*100)/100,g:Math.round(gross*100)/100};};
+  const R=(t,i,b)=>P([{t,sz:17,b}],{align:i?'right':'left'});
+  const rows=o.lines.map(li=>{const x=skuById(li.sku)||{},q=lq(li),gp=li.sample?0:+li.price||0,mm=money(q*gp);sNet+=mm.n;sVat+=mm.v;
+    const unit=rate?gp/(1+rate/100):gp;
+    const d=P([{t:`${x.maker||''} — ${x.art||''}`.trim(),sz:18,b:true}])+P([{t:`${x.color||''}${x.code?' · '+x.code:''}${x.meter?' · Nm '+x.meter:''}`,sz:15}],{space:40})
+      +P([{t:`${T.nw} ${kg(q)}`,sz:15}],{space:40})+P([{t:`${T.comp} ${compText(x.comp||[]).replace(/ \+ /g,', ')}`,sz:15}])+P([{t:T.made,sz:15}],{space:40})
+      +(li.sample?P([{t:T.smp,sz:15,i:true}]):'');
+    return `<w:tr>${cell(d,W[0],{bd:{top:'nil',bottom:'nil'}})}${[li.sample?'—':eur(unit),kg(q),eur(mm.n),eur(mm.v),eur(mm.g)].map((t,i)=>cell(R(t,1,i===4),W[i+1],{bd:{top:'nil',bottom:'nil'}})).join('')}</w:tr>`;}).join('');
+  const sh=oShip(o);let shipRow='';
+  if(false){const mm=money(sh);sNet+=mm.n;sVat+=mm.v;shipRow=`<w:tr>${cell(P([{t:T.ship,sz:18,b:true}])+P([{t:T.shipD+(o.carrier?' · '+o.carrier:''),sz:15}]),W[0],{bd:{top:'nil',bottom:'nil'}})}${[eur(mm.n),'1 '+T.pcs,eur(mm.n),eur(mm.v),eur(mm.g)].map((t,i)=>cell(R(t,1,i===4),W[i+1],{bd:{top:'nil',bottom:'nil'}})).join('')}</w:tr>`;}
+  sNet=Math.round(sNet*100)/100;sVat=Math.round(sVat*100)/100;const gT=Math.round((sNet+sVat)*100)/100;
+  const close=`<w:tr>${W.map(w=>cell(P(''),w,{bd:{top:'nil'}})).join('')}</w:tr>`;
+  const tline=(k,v,o2)=>`<w:tr>${cell(P(''),W[0]+W[1]+W[2],{span:3,b:false})}${cell(P([{t:k,sz:18,b:(o2||{}).b,i:(o2||{}).i}],{align:'right'}),W[3]+W[4],{span:2,b:false,fill:(o2||{}).fill})}${cell(P([{t:v,sz:18,b:(o2||{}).b}],{align:'right'}),W[5],{b:false,fill:(o2||{}).fill})}</w:tr>`;
+  const totals=(rate?[tline(T.taxable,eur(sNet)),tline(`${T.vatOn.replace('{p}',rate)} ${eur(sNet)}`,eur(sVat))]:[]).concat([tline(T.totY,eur(gT),{b:true,fill:'C9C3C3'})]);
+  const items=tbl(W,[`<w:tr><w:trPr><w:tblHeader/></w:trPr>${hd}</w:tr>`,rows,shipRow,close,...totals]);
+  // логістика (коробки)
+  const BL=oBoxList(o),BW=[1500,1700,1700,1700,1700,1800];
+  const logist=BL.length?P([{t:T.logi,b:true,sz:20}],{space:60})+tbl(BW,[`<w:tr>${[T.box,T.wcm,T.lcm,T.hcm,T.vol,T.gross].map((t,i)=>cell(P([{t,b:true,sz:16}],{align:i?'center':'left'}),BW[i],{fill:'E4E0E0'})).join('')}</w:tr>`,
+      ...BL.map((b,i)=>`<w:tr>${[`${T.box} ${i+1}`,dimCell(b.w),dimCell(b.l),dimCell(b.h),volCell(b),fmtKg2(b.kg)].map((t,k)=>cell(P([{t:DOT?String(t).replace(',','.'):String(t),sz:16}],{align:k?'center':'left'}),BW[k])).join('')}</w:tr>`),
+      `<w:tr>${cell(P([{t:T.boxes.replace('{n}',BL.length),b:true,sz:16}]),BW[0]+BW[1]+BW[2]+BW[3],{span:4,fill:'F4F2F2'})}${cell(P([{t:DOT?volSumCell(BL).replace(',','.'):volSumCell(BL),b:true,sz:16}],{align:'center'}),BW[4],{fill:'F4F2F2'})}${cell(P([{t:DOT?fmtKg2(oGross(o)).replace(',','.'):fmtKg2(oGross(o)),b:true,sz:16}],{align:'center'}),BW[5],{fill:'F4F2F2'})}</w:tr>`])
+      +P([{t:`${T.netW}: `,sz:17},{t:kg(oKg(o)),b:true,sz:17},{t:`   ·   ${T.grossW}: `,sz:17},{t:kg(oGross(o)),b:true,sz:17}],{space:120})
+    :P([{t:`${T.netW}: `,sz:17},{t:kg(oKg(o)),b:true,sz:17}],{space:120});
+  const SM=sh>0?money(sh):{n:0,v:0,g:0},SWd=[4300+1000+1100,1250,1100,1350];
+  const shipTbl=tbl(SWd,[`<w:tr>${[T.shipD,T.net,`${T.vat} ${rate}%`,T.tot].map((t,i)=>cell(P([{t,b:true,sz:17}],{align:i?'right':'left'}),SWd[i],{fill:'E4E0E0'})).join('')}</w:tr>`,
+    `<w:tr>${cell(P([{t:T.ship+(o.carrier?' · '+o.carrier:''),sz:18,b:true}]),SWd[0])}${(sh>0?[eur(SM.n),eur(SM.v),eur(SM.g)]:['','',o.shipMode==='client'&&!o.pickedAt?T.shipTbd:T.shipFree]).map((t,i)=>cell(P([{t,sz:18,b:i===2}],{align:'right'}),SWd[i+1])).join('')}</w:tr>`]);
+  const gAll=Math.round((gT+SM.g)*100)/100;
+  // підсумок: пряжа + логістика = всього до оплати
+  const shG=SM.g,yG=gT,SW=[6600,3500];
+  const sr=(k,v,b,f)=>`<w:tr>${cell(P([{t:k,sz:b?21:18,b}]),SW[0],{fill:f})}${cell(P([{t:v,sz:b?21:18,b}],{align:'right'}),SW[1],{fill:f})}</w:tr>`;
+  const summary=P([{t:T.sumT,b:true,sz:20}],{space:60})+tbl(SW,[sr(T.sumY,eur(yG)),sr(T.sumS+(o.carrier?' · '+o.carrier:''),sh>0?eur(shG):'€ 0'+(DOT?'.':',')+'00'),sr(T.sumTot,eur(gAll),true,'C9C3C3')]);
+  // оплата
+  const pr=(k,v,b)=>`<w:tr>${cell(P([{t:k,b:true,sz:17}]),2300,{b:false})}${cell(P([{t:v,sz:17,b}]),7800,{b:false})}</w:tr>`;
+  const pay=tbl([2300,7800],[pr(T.pay,'BONIFICO BANCARIO',true),pr('IBAN','IT36 Y010 3024 1010 0000 1475 257'),pr('BIC / SWIFT','PASCITM1731'),pr(T.bank,'Banca Monte dei Paschi di Siena — Filiale di Riccione'),
+      pr(T.ben,'DIAMANT GROUP FILATI SRL'),pr(T.ref,info.no,true),pr('',`${eur(gAll)}  ${T.payBy} ${dt(info.due)}`,true)],{nb:true});
+  const ex=info.mode!=='vat'?P([{t:T.exT,b:true,sz:19}],{space:20})+P([{t:`${eur(gAll)} – ${PF_EX[info.mode]}`,i:true,sz:18}],{space:120}):'';
+  const body=head+P('',{space:160})+who+P('',{space:240})+P([{t:T.ordT,b:true,sz:20}],{space:60})+items+P('',{space:200})+logist+shipTbl+P('',{space:240})+summary+P('',{space:200})+pay+P('',{space:160})+ex
+    +P([{t:T.notInv,sz:16,color:'555555'}]);
+  // нижній колонтитул з реквізитами й номером сторінки
+  const fP=(t)=>`<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:rPr><w:sz w:val="14"/><w:color w:val="555555"/></w:rPr><w:t xml:space="preserve">${xs(t)}</w:t></w:r></w:p>`;
+  const fL=[PF_SELLER[0],`${T.vatid}: 04887130401`,`${T.fisc}: 04887130401`,'https://www.dgfilati.online'],fR=[PF_SELLER[1],PF_SELLER[2],PF_SELLER[3],`${T.tel}: +39 0541 1386174 · ${T.mob}: +39 388 8264281`,'marketing.diamant.group@gmail.com'];
+  const footer=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:tbl><w:tblPr><w:tblW w:w="10100" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="4" w:color="C9C3C3"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="4000"/><w:gridCol w:w="6100"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="4000" w:type="dxa"/></w:tcPr>${fL.map(fP).join('')}</w:tc><w:tc><w:tcPr><w:tcW w:w="6100" w:type="dxa"/></w:tcPr>${fR.map(fP).join('')}</w:tc></w:tr></w:tbl><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="0"/></w:pPr><w:r><w:rPr><w:i/><w:sz w:val="15"/></w:rPr><w:t xml:space="preserve">${T.page} </w:t></w:r><w:r><w:rPr><w:i/><w:sz w:val="15"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:i/><w:sz w:val="15"/></w:rPr><w:instrText>PAGE</w:instrText></w:r><w:r><w:rPr><w:i/><w:sz w:val="15"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r><w:r><w:rPr><w:i/><w:sz w:val="15"/></w:rPr><w:t>/</w:t></w:r><w:r><w:rPr><w:i/><w:sz w:val="15"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:i/><w:sz w:val="15"/></w:rPr><w:instrText>NUMPAGES</w:instrText></w:r><w:r><w:rPr><w:i/><w:sz w:val="15"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`;
+  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body}<w:sectPr><w:footerReference w:type="default" r:id="rIdFtr"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="800" w:right="900" w:bottom="1300" w:left="900" w:header="400" w:footer="300"/></w:sectPr></w:body></w:document>`;
+  const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`;
+  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdFtr" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>${media.map(m=>`<Relationship Id="${m.rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${m.name}"/>`).join('')}</Relationships>`;
+  const files=[{name:'[Content_Types].xml',data:ct},{name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`},
+    {name:'word/_rels/document.xml.rels',data:rels},{name:'word/document.xml',data:doc},{name:'word/footer1.xml',data:footer},...media.map(m=>({name:'word/media/'+m.name,data:m.bytes}))];
+  return zipStore(files);
+}
+/* ---- вікно «Проформа для клієнта»: мова, реквізити клієнта, режим ПДВ, строк оплати ----
+   Заявки менеджерів: реквізити запам'ятовуються для клієнта (таблиця client_docs, SQL 42).
+   Заявки магазину: реквізити й режим ПДВ — із заявки в базі магазину (контакт і адреса клієнта). */
+const PF_EU=['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','MC'];
+const PF_MODES=[['vat','22 % — Італія або приватна особа в ЄС'],['ic','0 % — фірма з ЄС з VAT ID (Art. 41)'],['exp','0 % — поза ЄС (Art. 8)']];
+const PF_LANGS=[['en','English'],['it','Italiano'],['de','Deutsch'],['uk','Українська']];
+const pfCtry=c=>{try{return new Intl.DisplayNames(['en'],{type:'region'}).of(c)||c;}catch(_){return c;}};
+async function pfPrefill(o){
+  const base={lang:o.pl==='ua'?'uk':'en',legal:o.client||'',vat:'',addr:'',mode:o.pl==='ua'?'exp':'vat'};
+  if(o.source==='shop'){
+    try{const {data}=await chatDb().from('orders').select('contact,address').eq('shop_no',o.shopNo).maybeSingle();
+      const c=(data&&data.contact)||{},a=(data&&data.address)||{},cty=String(a.cty||'').toUpperCase(),biz=c.who==='b'&&String(c.vat||'').trim();
+      return {lang:cty==='IT'?'it':cty==='DE'||cty==='AT'||cty==='CH'?'de':'en',legal:(c.who==='b'&&c.comp)||c.name||o.client,vat:c.who==='b'?(c.vat||''):'',
+        addr:[(c.who==='b'&&c.comp)||c.name,[a.street,a.flat].filter(Boolean).join(', '),[a.zip,a.city].filter(Boolean).join(' '),cty?pfCtry(cty):''].filter(Boolean).join('\n'),
+        mode:cty==='IT'||!cty?'vat':PF_EU.includes(cty)?(biz?'ic':'vat'):'exp'};}catch(_){return base;}
+  }
+  try{const {data}=await db.from('client_docs').select('*').eq('client',o.client).maybeSingle();
+    if(data)return {lang:data.lang||base.lang,legal:data.legal||base.legal,vat:data.vat_id||'',addr:data.addr||'',mode:data.mode||base.mode};}catch(_){}
+  return base;
+}
+function pfFields(o,d){
+  const days=o.source==='shop'?2:(o.terms==='prepay'?3:(+o.days||30));
+  return `<label class="f">Мова документа<select id="pfLang">${PF_LANGS.map(([v,t])=>`<option value="${v}" ${d.lang===v?'selected':''}>${t}</option>`).join('')}</select></label>
+    <label class="f">Клієнт у документі (назва фірми або ім'я)<input id="pfName" value="${esc(d.legal)}" data-notr></label>
+    <label class="f">VAT ID / P.IVA (необов'язково)<input id="pfVat" value="${esc(d.vat)}" data-notr></label>
+    <label class="f">Адреса клієнта (кожен рядок окремо)<textarea id="pfAddr" rows="4" data-notr>${esc(d.addr)}</textarea></label>
+    <label class="f">ПДВ<select id="pfMode">${PF_MODES.map(([v,t])=>`<option value="${v}" ${d.mode===v?'selected':''}>${t}</option>`).join('')}</select></label>
+    <label class="f">Оплатити протягом, днів<input id="pfDays" type="number" min="0" step="1" value="${days}"></label>`;
+}
+function pfReadInfo(o){
+  const g=id=>(($('#'+id)||{}).value||'').trim(),now=new Date(),due=new Date(now.getTime()+Math.max(0,+g('pfDays')||0)*864e5);
+  return {lang:g('pfLang')||'en',no:orderNo(o),date:now,due,name:g('pfName')||o.client,vatId:g('pfVat'),addr:g('pfAddr').split('\n').map(x=>x.trim()).filter(Boolean),mode:g('pfMode')||'vat'};
+}
+async function openPfDoc(id){
+  const o=oById(id); if(!o||!seeSale()) return;
+  openSheet(`${head('Проформа № '+ordNoH(o))}<p class="hint">Завантажуємо реквізити клієнта…</p>`,'mini');
+  const d=await pfPrefill(o); if(!oById(id)) return;
+  openSheet(`${head('Проформа № '+ordNoH(o))}
+    <p style="margin:0 0 10px"><b data-notr>${esc(o.client)}</b> · ${o.lines.length} ${pos(o.lines.length)} · ${fmtEur(oTotal(o))}${oShip(o)?` (з доставкою ${fmtEur(oShip(o))})`:''}</p>
+    ${pfFields(o,d)}
+    <p class="hint">Реквізити й режим ПДВ запам'ятаються для цього клієнта.</p><p class="hint" id="pfHint"></p>
+    <div class="pair"><button class="btn ghost" data-close>Скасувати</button><button class="btn in" data-pfword="${id}">Зберегти Word</button></div>`,'mini');
+}
+async function pfWordSave(id){
+  const o=oById(id); if(!o) return; const info=pfReadInfo(o);
+  if(o.source!=='shop'){try{const r=await db.from('client_docs').upsert({client:o.client,legal:info.name,vat_id:info.vatId||null,addr:info.addr.join('\n')||null,mode:info.mode,lang:info.lang,updated_at:new Date().toISOString()});
+    if(r.error&&/client_docs|42P01|PGRST205/.test(r.error.message+r.error.code)) toast('Реквізити не запам\'ятано: виконайте в Supabase SQL 42');}catch(_){}}
+  let bytes; try{ bytes=pfDocx(o,info); }catch(e){ toast('Не вдалося сформувати документ'); return; }
+  const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  const filename=`Pro-Forma ${orderNo(o).replace(/[\/\s]+/g,'-')} ${o.client}.docx`;
+  let dl=null; try{ dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; }catch(e){ dl=null; }
+  if(dl){ try{ await dl.save({filename, data:blob}); toast('Проформу збережено'); closeSheet&&closeSheet(); }catch(e){ if(e && e.code!=='declined') toast('Проформа: '+((e&&e.message)||'не вдалося зберегти')); } return; }
+  try{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1500); toast('Проформу збережено'); }catch(e){ toast('Не вдалося зберегти'); }
+}
+
 async function exportInvoice(id){
   const o=oById(id); if(!o||!seeSale()) return;
   let bytes;
@@ -10113,7 +10260,8 @@ document.addEventListener('click', e=>{
   if(d.ocar){ openCarrier(d.ocar); return; }
   if(d.carsave){ saveCarrier(d.carsave); return; }
   if(d.oinv){ openInvoice(d.oinv); return; }
-  if(d.invsave){ exportInvoice(d.invsave); return; }
+  if(d.invsave){ openPfDoc(d.invsave); return; }
+  if(d.pfword){ pfWordSave(d.pfword); return; }
   if(d.opaid){ openPaid(d.opaid); return; }
   if(d.pdsave){ savePaid(d.pdsave); return; }
   if(d.oret){ openReturn(d.oret); return; }
