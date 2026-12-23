@@ -13,13 +13,30 @@
 <script>/* ВЕРСІЇ ЗАСТОСУНКУ. Кожна версія лежить у app/v/<id>/, app/ — найновіша.
    Працює та, яку вибрав адмін (app_settings.app_version): нова версія після заливки сама не вмикається.
    ?test — адмін перевіряє версію, не вмикаючи її для інших (до закриття вкладки). */
-window.APP_VER = '2026-12-23-3';
+window.APP_VER = '2026-12-23-4';
 window.verLabel = function(id){ var m = /^(\d{4})-(\d{2})-(\d{2})(?:-(\d+))?$/.exec(String(id||'')); return m ? 'V' + m[3] + '/' + m[2] + '/' + m[1] + (m[4] ? '-' + m[4] : '') : String(id||''); };
 window.verUrl = function(id){ return '/app/v/' + id + '/'; };
 (function(){ try{
   var SK = 'sklad-test-ver';
   if(/[?&]test\b/.test(location.search)) sessionStorage.setItem(SK, window.APP_VER);
   window.APP_TEST = sessionStorage.getItem(SK) === window.APP_VER;
+  /* Адмін на /app/ (найновіша версія) працює в ній одразу — лише у себе, як у «Перевірити».
+     Іншим нова версія вмикається тільки галочкою «Застосувати». «Вийти» — до активної версії до кінця сесії. */
+  window.ADMIN_AUTO = /^\/app\/(index\.html)?$/.test(location.pathname) && localStorage.getItem('sklad-adm') === '1' && !sessionStorage.getItem('sklad-no-auto');
+  window.enableTest = function(){
+    if(window.APP_TEST) return;
+    sessionStorage.setItem(SK, window.APP_VER); window.APP_TEST = true;
+    var add = function(){
+      var bar = document.createElement('div');
+      bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:60;background:#FFD84D;color:#1A1208;border-radius:999px;padding:6px 8px 6px 14px;font:600 13px Inter,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.18);display:flex;gap:8px;align-items:center;white-space:nowrap';
+      bar.innerHTML = '<span>Перевірка ' + window.verLabel(window.APP_VER) + ' — для інших не ввімкнена</span>';
+      var x = document.createElement('button'); x.textContent = 'Вийти';
+      x.style.cssText = 'border:0;border-radius:999px;background:#4A2E1F;color:#fff;padding:6px 12px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer';
+      x.onclick = function(){ sessionStorage.removeItem(SK); sessionStorage.setItem('sklad-no-auto', '1'); location.replace('/app/'); };
+      bar.appendChild(x); document.body.appendChild(bar);
+    };
+    if(document.body) add(); else document.addEventListener('DOMContentLoaded', add);
+  };
   if(window.APP_TEST){
     document.addEventListener('DOMContentLoaded', function(){
       var bar = document.createElement('div');
@@ -27,7 +44,7 @@ window.verUrl = function(id){ return '/app/v/' + id + '/'; };
       bar.innerHTML = '<span>Перевірка ' + window.verLabel(window.APP_VER) + ' — для інших не ввімкнена</span>';
       var x = document.createElement('button'); x.textContent = 'Вийти';
       x.style.cssText = 'border:0;border-radius:999px;background:#4A2E1F;color:#fff;padding:6px 12px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer';
-      x.onclick = function(){ sessionStorage.removeItem(SK); location.replace('/app/'); };
+      x.onclick = function(){ sessionStorage.removeItem(SK); sessionStorage.setItem('sklad-no-auto', '1'); location.replace('/app/'); };
       bar.appendChild(x); document.body.appendChild(bar);
     });
     return;
@@ -37,7 +54,7 @@ window.verUrl = function(id){ return '/app/v/' + id + '/'; };
   if(!tok) return;
   fetch('https://yoxoqdigrfjkcfqwnjmj.supabase.co/rest/v1/app_settings?key=eq.app_version&select=value', {headers:{apikey:'sb_publishable_hOxUT36SMVhShYKrycBLGQ_DVjU9WSk', Authorization:'Bearer '+tok}})
     .then(function(r){ return r.ok ? r.json() : []; }).then(function(a){ var v = a && a[0] && a[0].value;
-      if(v && v !== window.APP_VER) location.replace(window.verUrl(v) + location.hash); }).catch(function(){});
+      if(v && v !== window.APP_VER){ if(window.ADMIN_AUTO) window.enableTest(); else location.replace(window.verUrl(v) + location.hash); } }).catch(function(){});
 }catch(e){} })();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
@@ -1073,6 +1090,32 @@ nav.tabs button{padding-bottom:2px}
 .bars.st .bar .cols{gap:2px}
 .bars.st .bar .cols i{width:30px}
 .bars.st .bar .cols i em{font-size:9.5px;letter-spacing:-.2px}
+.odrest{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#FFF6D6;border:1px solid #F0DC8C;color:#5A4A1A;border-radius:10px;padding:8px 10px;margin:0 0 12px;font-size:13px}
+.odrest span{flex:1;min-width:160px}
+.odrest .btn{width:auto;min-height:30px;height:30px;padding:0 12px;font-size:13px}
+.sc .legend .lt::before{width:16px;height:0;border-radius:0;background:none;border-top:2px dashed var(--muted);vertical-align:3px}
+.scw{overflow-x:auto;margin:2px 0 0}
+.sci{position:relative}
+.scp{position:relative;height:190px;margin:22px 4px 0 50px}
+.scg{position:absolute;left:0;right:0;border-top:1px dashed var(--line);height:0}
+.scg.z{border-top:1px solid var(--muted);opacity:.55}
+.scg span{position:absolute;right:calc(100% + 6px);top:-7px;font-size:10px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.scm{position:absolute;top:0;bottom:0}
+.scm.cur{background:linear-gradient(180deg,transparent,rgba(182,140,90,.08));border-radius:8px}
+.scb{position:absolute;display:block;z-index:1;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c));box-shadow:0 1px 0 rgba(0,0,0,.04);transition:filter .15s}
+.scb:hover{filter:brightness(1.08) saturate(1.1)}
+.scb em{position:absolute;z-index:3;top:-18px;left:50%;transform:translateX(-50%);font-style:normal;font-size:10.5px;font-weight:700;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums;background:var(--surface);padding:0 3px;border-radius:4px;line-height:15px}
+.scb em.neg{color:var(--red)}
+.sct{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
+.sct line{stroke-width:2;stroke-dasharray:6 5;vector-effect:non-scaling-stroke;opacity:.9;stroke-linecap:round}
+.scx{display:flex;margin:6px 4px 0 50px}
+.scx > div{flex:1;min-width:0;text-align:center;font-size:12px;color:var(--muted)}
+.scx > div.cur{color:var(--ink)}
+.scx b{font-weight:600}
+.moms{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:4px}
+.mom{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--bg);font-variant-numeric:tabular-nums}
+.mom i{width:7px;height:7px;border-radius:50%;flex:none}
+.mom.up{color:#2E7D4F}.mom.dn{color:var(--red)}.mom.eq{color:var(--muted)}
 .bar .cols i em.neg{color:var(--red)}
 .odl-f input.over{border-color:var(--red);background:var(--red-soft)}
 .hint.neg{color:var(--red)}
@@ -1583,6 +1626,11 @@ const PHRASES = {
     'Каталог':'Catalogo',
     'Кашемір':'Cashmere',
     'Клієнт':'Cliente',
+    'Почати нову':'Inizia nuovo',
+    'Відновлено незбережену заявку від':'Ripristinato ordine non salvato del',
+    'тренд':'tendenza',
+    'нове':'nuovo',
+    'Даних ще немає':'Ancora nessun dato',
     'Відвантаження в кг: Європа і Україна':'Spedito in kg: Europa e Ucraina',
     'Заявки по місяцях (внесено в базу), кг':'Ordini per mese (inseriti nel database), kg',
     'Заявки, кг':'Ordini, kg',
@@ -2731,6 +2779,11 @@ const PHRASES = {
     'Каталог':'Catalogue',
     'Кашемір':'Cashmere',
     'Клієнт':'Customer',
+    'Почати нову':'Start new',
+    'Відновлено незбережену заявку від':'Restored unsaved order from',
+    'тренд':'trend',
+    'нове':'new',
+    'Даних ще немає':'No data yet',
     'Відвантаження в кг: Європа і Україна':'Shipments in kg: Europe and Ukraine',
     'Заявки по місяцях (внесено в базу), кг':'Orders by month (entered into database), kg',
     'Заявки, кг':'Orders, kg',
@@ -4464,6 +4517,7 @@ async function hydrate(opts) {
   S.reserves.forEach(o => { const yy = orderYY(o); S.orderSeqByYear[yy] = Math.max(S.orderSeqByYear[yy] || 0, o.no || 0); });
 
   /* адмін перемкнув усіх на попередню версію — ця вкладка теж іде туди */
+  if (S.appVer && S.appVer !== window.APP_VER && !window.APP_TEST && window.ADMIN_AUTO) window.enableTest();
   if (S.appVer && S.appVer !== window.APP_VER && !window.APP_TEST) { location.replace(window.verUrl(S.appVer) + location.hash); return; }   // адмін вибрав іншу версію
   /* Відсікаємо чужі заявки одразу після завантаження — далі жоден список,
      жодна дебіторка й жоден експорт про них уже не знає. Нумерація заявок
@@ -5142,6 +5196,8 @@ async function afterLogin() {
   if (error || !prof) { toast(t('auth.noprofile')); await db.auth.signOut(); showAuth(); return; }
   if (prof.removed) { toast(t('auth.off')); await db.auth.signOut(); showAuth(); return; }
   ME = prof;
+  try { localStorage.setItem('sklad-adm', prof.role === 'admin' ? '1' : '0'); } catch (e) {}
+  window.ADMIN_AUTO = /^\/app\/(index\.html)?$/.test(location.pathname) && prof.role === 'admin' && !sessionStorage.getItem('sklad-no-auto');
   $('#auth').style.display = 'none';
   document.body.classList.remove('locked');
   bootShow();
@@ -6496,6 +6552,26 @@ function openOrderView(id){
 
 /* --- редактор заявки --- */
 let OD=null;
+/* Чернетка нової заявки — у браузері, щоб вона не губилась, якщо вікно закрилось
+   до «Створити заявку». Зберігається з першого SKU, очищається після створення або «Почати нову». */
+const OD_KEY = 'sklad-od-draft';
+function odStash(){
+  if(!OD || OD.id) return;
+  try{
+    if(!OD.lines.length && !String(OD.client||'').trim() && !String(OD.comment||'').trim()) { localStorage.removeItem(OD_KEY); return; }
+    localStorage.setItem(OD_KEY, JSON.stringify({u: S.current, at: Date.now(), od: OD}));
+  }catch(e){}
+}
+function odDraft(){
+  try{
+    const d = JSON.parse(localStorage.getItem(OD_KEY) || 'null');
+    if(!d || d.u !== S.current || !d.od || Date.now() - d.at > 14*864e5) return null;
+    d.od.lines = (d.od.lines||[]).filter(li => skuById(li.sku));
+    return d;
+  }catch(e){ return null; }
+}
+const odDrop = () => { try{ localStorage.removeItem(OD_KEY); }catch(e){} };
+let OD_RESTORED = 0;
 function openOrderEditor(id){
   const o=id?oById(id):null;
   if(o && !canEditOrder(o)) return;
@@ -6503,6 +6579,8 @@ function openOrderEditor(id){
   OD = o ? {id:o.id, site:siteOf(o), title:orderNo(o), client:o.client, terms:o.terms==='deferred'?'def':'prepay', days:o.days||30, shipMode:o.shipMode||(+o.shipping>0?'client':'us'), comment:o.comment||'', lines:o.lines.map(li=>({sku:li.sku,kg:li.kg,cones:li.cones,price:li.price,sample:!!li.sample}))}
          : {id:null, site:defSite(null), title:fmtNo(nx.yy,nx.no), client:isClient()?myClient():'', terms:'prepay', days:30, shipMode:'us', comment:'', lines:[]};
   OD.pl = o ? (o.pl==='ua'?'ua':'eu') : (isClient()?'eu':PRICE_LIST);
+  OD_RESTORED = 0;
+  if(!o){ const d = odDraft(); if(d){ OD = Object.assign({}, d.od, {id:null, title:OD.title}); OD_RESTORED = d.at; } }
   drawOrderEditor();
 }
 function syncOD(){
@@ -6522,10 +6600,12 @@ function syncOD(){
     else { const sx=skuById(li.sku)||{}; li.price = (+sx.sale ? plPrice(sx.sale, OD.pl) : 0) || li.price || 0; } });
 }
 function drawOrderEditor(err){
+  odStash();
   const o=OD.id?oById(OD.id):null;
   const clients=[...new Set([...S.reserves.map(x=>x.client),...S.ops.filter(x=>x.type==='out').map(x=>x.party)].filter(Boolean))];
   const tot = OD.lines.reduce((t,li)=>{ const kg=parseFloat(li.kg)||0, c=parseInt(li.cones)||0, p=li.sample?0:(parseFloat(li.price)||0), pc=isPcs(skuById(li.sku)); return {kg:t.kg+(pc?0:kg),pc:t.pc+(pc?kg:0),cn:t.cn+c,sum:t.sum+kg*p}; },{kg:0,pc:0,cn:0,sum:0});
   openSheet(`${head('Заявка № '+OD.title)}
+    ${!OD.id && OD_RESTORED ? `<div class="odrest"><span><span>Відновлено незбережену заявку від</span> <b class="num">${fmtDate(new Date(OD_RESTORED).toISOString())} ${new Date(OD_RESTORED).toTimeString().slice(0,5)}</b></span><button type="button" class="btn ghost" data-oddiscard>Почати нову</button></div>` : ''}
     ${o && oStage(o)!=='res' ? '<p class="hint" style="color:var(--red);margin:0 0 10px">Заявка вже в роботі. Зміни перерахують суму й резерв. Якщо оплату вже прийнято або відвантаження дозволено — перевірте дебіторку.</p>' : ''}
     <label class="f">Клієнт<input id="odClient" list="odClients" autocomplete="off" placeholder="Назва клієнта" value="${esc(OD.client)}" ${isClient()?'readonly title="Заявки оформлюються на вашу компанію"':''}></label>
     ${seeSale()&&!isClient()?`<div class="f" style="margin-bottom:6px">Прайс</div><div class="plsw" style="margin-bottom:12px">${plSwHtml(OD.pl||'eu','data-odpl')}</div>`:''}
@@ -6666,7 +6746,7 @@ function saveOrderDraft(){
     const no={id:uid(),yy:nx.yy,no:nx.no,site:OD.site||defSite(null),client,sample:smp,terms,days,comment,shipMode,shipping:0,pl:OD.pl==='ua'?'ua':'eu',lines,who:S.current,at:now(),status:'active',events:[]};
     oev(no,`${smp?'Заявку на пробники':'Заявку'} створено: ${sumTxt(lines)}, доставка ${shipMode==='client'?'за рахунок клієнта':'за наш рахунок'}, товар у резерві`);
     S.reserves.push(no);
-    if(save()){ toast(`Заявку № ${orderNo(no)} створено`); OD=null; closeSheet(); tab='reserves'; oFilter='all'; render(); if(canBox(no)) openPicked(no.id); }
+    if(save()){ odDrop(); OD_RESTORED=0; toast(`Заявку № ${orderNo(no)} створено`); OD=null; closeSheet(); tab='reserves'; oFilter='all'; render(); if(canBox(no)) openPicked(no.id); }
     return;
   }
   const art = id => (skuById(id)||{}).art||'?';
@@ -8598,15 +8678,50 @@ const mLabel = k => tr(MONTHS[+k.slice(5,7)-1])+' '+k.slice(2,4);
    Раніше прихід, продажі й пробники були на одному графіку в кг: великий прихід
    стискав продажі до ледь помітних стовпчиків, а поруч стояли картки в €. */
 const statNum = v => Math.abs(v)>=10000 ? fmtN(Math.round(v/1000))+'k' : fmtN(Math.round(v));   // 12 345 → 12k, щоб підписи не налазили
+/* Графік по місяцях: стовпчики з сіткою й шкалою, пунктирна лінія тренду (найменші квадрати)
+   для кожного ряду і приріст до попереднього місяця під підписом місяця. Одна одиниця на графік. */
+const niceStep = x => { const p = Math.pow(10, Math.floor(Math.log10(x || 1))), f = x / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
+function trendLine(vs){
+  const n = vs.length; if(n < 2) return null;
+  const mx = (n - 1) / 2, my = vs.reduce((t, v) => t + v, 0) / n;
+  let a = 0, b = 0; vs.forEach((v, i) => { a += (i - mx) * (v - my); b += (i - mx) * (i - mx); });
+  const k = b ? a / b : 0;
+  return [my - k * mx, my + k * (n - 1 - mx)];
+}
+function momHtml(cur, prev, c){
+  if(prev == null) return '';
+  let txt, cls;
+  if(!prev && !cur) return '';
+  if(!prev){ txt = tr('нове'); cls = 'up'; }
+  else { const d = (cur - prev) / Math.abs(prev) * 100; cls = d > 0.5 ? 'up' : d < -0.5 ? 'dn' : 'eq'; txt = (d > 0.5 ? '▲ +' : d < -0.5 ? '▼ −' : '') + fmtN(Math.round(Math.abs(d))) + '%'; }
+  return `<span class="mom ${cls}"><i style="background:${c}"></i>${txt}</span>`;
+}
 function statChart(title, rows, series, fmt){
-  const cm = todayStr().slice(0,7);
-  const max = Math.max(1, ...rows.flatMap(r => series.map(([k]) => Math.max(0, r[k]||0))));
-  return `<div class="box"><h3>${title}</h3>
-      <div class="legend">${series.map(([,n,c])=>`<span style="--c:${c}">${n}</span>`).join('')}</div>
-      <div class="bars st">${rows.map(r=>`<div class="bar${r.month===cm?' cur':''}"><div class="cols">${series.map(([k,n,c,tip])=>{ const v=r[k]||0;
-        return `<i style="height:${v>0?Math.max(2,v/max*96):0}px;background:${c}" title="${n} ${fmt(v)}${tip?tip(r):''}"><em class="${v<0?'neg':''}">${v?fmt(v):''}</em></i>`; }).join('')}
-      </div>${mLabel(r.month)}</div>`).join('')}</div>
-    </div>`;
+  const cm = todayStr().slice(0,7), n = rows.length;
+  if(!n) return `<div class="box sc"><h3>${title}</h3><div class="sub" style="color:var(--muted)">Даних ще немає</div></div>`;
+  const vals = rows.flatMap(r => series.map(([k]) => r[k] || 0));
+  const trends = series.map(([k]) => trendLine(rows.map(r => r[k] || 0)));
+  const tv = trends.flatMap(t => t || []);
+  const hi = Math.max(1, ...vals, ...tv), lo = Math.min(0, ...vals, ...tv);
+  const step = niceStep((hi - lo) / 4);
+  const top = Math.ceil(hi / step) * step, bot = lo < 0 ? -Math.ceil(-lo / step) * step : 0, span = (top - bot) || 1;
+  const y = v => (top - v) / span * 100;                    // % від верху
+  const grid = []; for(let v = bot; v <= top + step / 2; v += step) grid.push(v);
+  const BW = series.length > 1 ? 26 : 34, GAP = 3, GW = series.length * BW + (series.length - 1) * GAP;
+  const col = 100 / n;
+  return `<div class="box sc"><h3>${title}</h3>
+    <div class="legend">${series.map(([,nm,c])=>`<span style="--c:${c}">${nm}</span>`).join('')}${n > 1 ? '<span class="lt">тренд</span>' : ''}</div>
+    <div class="scw"><div class="sci" style="min-width:${Math.max(n * 112, 0)}px">
+      <div class="scp">
+        ${grid.map(v => `<div class="scg${v === 0 ? ' z' : ''}" style="top:${y(v)}%"><span>${fmt(v)}</span></div>`).join('')}
+        ${rows.map((r, i) => `<div class="scm${r.month === cm ? ' cur' : ''}" style="left:${i * col}%;width:${col}%">${series.map(([k, nm, c, tip], j) => {
+          const v = r[k] || 0, t0 = y(Math.max(v, 0)), h = Math.abs(y(v) - y(0));
+          return `<i class="scb" style="left:calc(50% - ${GW / 2}px + ${j * (BW + GAP)}px);width:${BW}px;top:${t0}%;height:${h}%;--c:${c}" title="${mLabel(r.month)} · ${nm}: ${fmt(v)}${tip ? tip(r) : ''}"><em class="${v < 0 ? 'neg' : ''}" style="${v < 0 ? 'top:auto;bottom:-15px' : ''}">${v ? fmt(v) : ''}</em></i>`; }).join('')}</div>`).join('')}
+        ${n > 1 ? `<svg class="sct" viewBox="0 0 ${n * 100} 100" preserveAspectRatio="none" aria-hidden="true">${trends.map((t, j) => t ? `<line x1="50" y1="${y(t[0])}" x2="${(n - 1) * 100 + 50}" y2="${y(t[1])}" stroke="${series[j][2]}" />` : '').join('')}</svg>` : ''}
+      </div>
+      <div class="scx">${rows.map((r, i) => `<div class="${r.month === cm ? 'cur' : ''}"><b>${mLabel(r.month)}</b>${i ? `<div class="moms">${series.map(([k,, c]) => momHtml(r[k] || 0, rows[i - 1][k] || 0, c)).join('')}</div>` : ''}</div>`).join('')}</div>
+    </div></div>
+  </div>`;
 }
 function viewStats(){
   const rows = monthly();
@@ -8659,9 +8774,9 @@ function viewStats(){
       <div class="kpi"><b>Прострочено</b><div class="${ovd.length?'neg':''}">${pc(ovd.length,inv.length)}%</div><span class="ksub">${ovd.length} з ${inv.length} · ${fmtEur0(ovdSum)} (${pc(ovdSum,invSum)}% суми)</span></div>
     </div>
     ${statChart('Відвантаження і маржа по місяцях, €', rows.filter(r=>r.month>=CHART_FROM), [['rev','відвантаження','var(--green)'],['margin','маржа','var(--gold)']], statNum)}
+    ${statChart('Прихід і відвантаження по місяцях, кг', rows.filter(r=>r.month>=CHART_FROM).map(r=>Object.assign({}, r, {sellKg:(r.outKg||0)+(r.smpKg||0)})), [['inKg','прихід','var(--red)'],['sellKg','відвантаження','var(--green)', r=>r.smpKg?` (${tr('у т.ч. пробники')} ${fmtKg(r.smpKg)} ${t('unit.kg')})`:'']], statNum)}
     ${statChart('Відвантаження в грошах: Європа і Україна, €', rows.filter(r=>r.month>=CHART_FROM), [['revEu','Європа','var(--gold)'],['revUa','Україна','#2F5DA8']], statNum)}
     ${statChart('Заявки по місяцях (внесено в базу), €', omRows, [['eu','Європа','var(--gold)'],['ua','Україна','#2F5DA8']], statNum)}
-    ${statChart('Прихід і відвантаження по місяцях, кг', rows.filter(r=>r.month>=CHART_FROM).map(r=>Object.assign({}, r, {sellKg:(r.outKg||0)+(r.smpKg||0)})), [['inKg','прихід','var(--red)'],['sellKg','відвантаження','var(--green)', r=>r.smpKg?` (${tr('у т.ч. пробники')} ${fmtKg(r.smpKg)} ${t('unit.kg')})`:'']], statNum)}
     <div class="box"><h3>Помісячно</h3>
       <div class="tbl-wrap"><table class="t num">
         <thead><tr><th>Місяць</th><th>Внесено в базу, кг</th><th>Прихід, кг</th><th>Закупівля</th><th>Заявки, кг</th><th>Заявки, €</th><th>Відвантаження, кг</th><th>Відвантаження, €</th><th>Собівартість</th><th>Доставка: витрати</th><th>Пробники, кг</th><th>Пробники, €</th><th>Маржа</th></tr></thead>
@@ -8673,7 +8788,7 @@ function viewStats(){
       <p class="sub" style="color:var(--muted);font-size:13px;margin:6px 0 0">Внесено в базу — наявний асортимент, занесений до 1 грудня 2026 р. Це не закупівля, тому в прихід і на графік не йде.</p>
     </div>
     <button class="btn" data-export style="width:100%">Експорт в Excel</button>`;
-  document.querySelectorAll('#view .bars.st').forEach(b => { b.scrollLeft = b.scrollWidth; });
+  document.querySelectorAll('#view .bars.st, #view .scw').forEach(b => { b.scrollLeft = b.scrollWidth; });
 }
 
 /* ---------- export ---------- */
@@ -8994,8 +9109,10 @@ async function exportDebt(){
 /* ---------- sheets ---------- */
 function openSheet(html, cls){ const p=$('#panel'); p.className = 'panel' + (cls ? ' ' + cls : ''); p.innerHTML = html; $('#sheet').classList.add('open'); }
 function markNav(id){ document.querySelectorAll('nav.tabs button').forEach(x=>x.setAttribute('aria-current', x.id===id)); }
-function closeSheet(){ closeZoom(); sheetKind = null; document.querySelectorAll('nav.tabs button').forEach(x=>x.setAttribute('aria-current', x.dataset.tab===tab)); stopScan(); $('#sheet').classList.remove('open'); $('#panel').innerHTML=''; }
-$('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') closeSheet(); });
+function closeSheet(){ if(OD && !OD.id && $('#odClient')){ syncOD(); odStash(); } closeZoom(); sheetKind = null; document.querySelectorAll('nav.tabs button').forEach(x=>x.setAttribute('aria-current', x.dataset.tab===tab)); stopScan(); $('#sheet').classList.remove('open'); $('#panel').innerHTML=''; }
+/* Натискання поза вікном його НЕ закриває: заявка чи картка губилися, коли курсор виходив за межі
+   (виділення тексту в полі з відпусканням кнопки поза вікном теж давало «клік» по фону).
+   Закрити — хрестиком, кнопкою у вікні або Esc. */
 function head(t){ return `<div class="panel-head">${t?`<h2>${t}</h2>`:'<span style="flex:1"></span>'}<button class="x" data-close aria-label="Закрити">×</button></div>`; }
 
 function openSku(id){
@@ -9928,6 +10045,7 @@ document.addEventListener('click', e=>{
   if(d.crm!==undefined){ draftComp.splice(+d.crm,1); drawComp(); return; }
   if(d.delyes){ doDeleteSku(d.delyes); return; }
   if(d.skupick){ e.preventDefault(); e.stopPropagation(); togglePick(d.skupick, t); return; }
+  if('oddiscard' in d){ e.preventDefault(); odDrop(); OD = null; openOrderEditor(); return; }
   if('pickclr' in d){ e.preventDefault(); e.stopPropagation(); PICK.clear(); pickSave(); catF.pick = false; viewCatalog(); return; }
   if(d.delsku){ e.preventDefault(); e.stopPropagation(); deleteSku(t); return; }
   if(d.open){ e.preventDefault(); openSku(d.open); return; }
@@ -10101,6 +10219,7 @@ document.addEventListener('change', async e=>{
   if(t.id==='restoreDate'){ checkRestore(); }
   if(t.dataset && t.dataset.uclient!==undefined){ setClientName(t.dataset.uclient, t.value); }
 });
+document.addEventListener('input', e=>{ if(OD && !OD.id && $('#odClient') && e.target.closest && e.target.closest('#panel')){ syncOD(); odStash(); } });
 document.addEventListener('keydown', e=>{
   if(e.key==='Escape') closeSheet();
   if(e.key==='Enter' && e.target.id==='manualCode') found(e.target.value);
